@@ -43,6 +43,8 @@ gpui_kit::assets::icon_assets!(
         LoaderCircle,
         Copy,
         Check,
+        Undo2,
+        Close,
     ]
 );
 

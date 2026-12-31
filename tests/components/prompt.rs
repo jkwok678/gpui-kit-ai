@@ -241,3 +241,215 @@ fn two_prompt_inputs_fit_in_a_narrow_window(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+/// The ID and text of each message.
+type Messages = Rc<RefCell<Vec<(SharedString, SharedString)>>>;
+
+/// Opens a prompt input that can queue, below its queue. Returns the window, the
+/// input, the messages, and the IDs the user sent now.
+fn show_queue(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    gpui_kit::Entity<PromptInputState>,
+    Messages,
+    Rc<RefCell<Vec<SharedString>>>,
+) {
+    cx.update(gpui_kit::init);
+    let (messages, sent) = (log::<(SharedString, SharedString)>(), log());
+    let mut state = None;
+    let window = cx.open_window(size(px(640.), px(480.)), |window, cx| {
+        let prompt = cx.new(|cx| PromptInputState::new(window, cx));
+        prompt.update(cx, |prompt, cx| {
+            prompt.set_running(true, cx);
+            prompt.set_can_queue(true, cx);
+        });
+        let queue = messages.clone();
+        cx.subscribe(&prompt, move |_, _, event, _| {
+            if let PromptInputEvent::Queue(text) = event {
+                let id = format!("{}", queue.borrow().len()).into();
+                queue.borrow_mut().push((id, text.clone()));
+            }
+        })
+        .detach();
+        state = Some(prompt.clone());
+        let (messages, sent) = (messages.clone(), sent.clone());
+        let view = cx.new(|_| {
+            Harness(move |_: &mut Window, _: &mut App| {
+                let take = |messages: &Messages, id: &SharedString| {
+                    let mut messages = messages.borrow_mut();
+                    let index = messages.iter().position(|(other, _)| other == id).unwrap();
+                    messages.remove(index).1
+                };
+                let (edit, remove) = (messages.clone(), messages.clone());
+                let (sent, prompt_to_edit) = (sent.clone(), prompt.clone());
+                let shown = messages.borrow();
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.))
+                    .child(
+                        MessageQueue::new("queue")
+                            .messages(
+                                shown
+                                    .iter()
+                                    .map(|(id, text)| QueuedMessage::new(id.clone(), text.clone())),
+                            )
+                            .on_send_now(move |id, _, _| sent.borrow_mut().push(id.clone()))
+                            .on_edit(move |id, window, cx| {
+                                let text = take(&edit, id);
+                                prompt_to_edit.update(cx, |p, cx| p.edit(&text, window, cx));
+                            })
+                            .on_remove(move |id, window, _| {
+                                take(&remove, id);
+                                window.refresh();
+                            }),
+                    )
+                    .child(PromptInput::new(&prompt))
+                    .into_any_element()
+            })
+        });
+        Root::new(view, window, cx)
+    });
+    let window = window.into();
+    draw(cx, window);
+    (window, state.unwrap(), messages, sent)
+}
+
+fn write_and_queue(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    state: &gpui_kit::Entity<PromptInputState>,
+    text: &str,
+) {
+    cx.update_window(window, |_, window, cx| {
+        state.update(cx, |state, cx| state.edit(text, window, cx));
+    })
+    .unwrap();
+    draw(cx, window);
+    cx.update_window(window, |_, window, cx| window.press("enter", cx))
+        .unwrap();
+    draw(cx, window);
+}
+
+/// Clicks a button of one message.
+fn click_in(cx: &mut TestAppContext, window: AnyWindowHandle, id: &'static str, button: &str) {
+    let button = ElementId::from(SharedString::from(button.to_owned()));
+    cx.update_window(window, |_, window, cx| {
+        let message = ElementId::from((ElementId::from("message"), SharedString::from(id)));
+        window.within(message).click(button, cx);
+    })
+    .unwrap();
+    draw(cx, window);
+}
+
+#[gpui_kit::test]
+fn prompts_can_be_queued_while_the_agent_works(cx: &mut TestAppContext) {
+    let (window, state, messages, sent) = show_queue(cx);
+    let texts = || -> Vec<_> { messages.borrow().iter().map(|m| m.1.clone()).collect() };
+    let draft = |cx: &mut TestAppContext| {
+        cx.read(|cx| state.read(cx).textarea().read(cx).value().to_string())
+    };
+    let shows = |cx: &mut TestAppContext, id: &'static str| {
+        cx.update_window(window, |_, window, _| window.try_find(id).is_some())
+            .unwrap()
+    };
+    assert!(!shows(cx, "prompt-queue"), "there is nothing to queue");
+    assert!(shows(cx, "prompt-stop"));
+
+    write_and_queue(cx, window, &state, " first ");
+    write_and_queue(cx, window, &state, "second");
+    assert_eq!(texts(), ["first", "second"]);
+    assert_eq!(draft(cx), "");
+
+    cx.update_window(window, |_, window, cx| {
+        state.update(cx, |state, cx| state.edit("third", window, cx));
+    })
+    .unwrap();
+    draw(cx, window);
+    assert!(shows(cx, "prompt-stop"), "the agent can still be stopped");
+    click(cx, window, "prompt-queue");
+    assert_eq!(texts(), ["first", "second", "third"]);
+
+    click_in(cx, window, "1", "send-now");
+    assert_eq!(*sent.borrow(), ["1"]);
+    click_in(cx, window, "0", "remove");
+    assert_eq!(texts(), ["second", "third"]);
+}
+
+#[gpui_kit::test]
+fn editing_a_queued_message_keeps_the_draft(cx: &mut TestAppContext) {
+    let (window, state, messages, _) = show_queue(cx);
+    write_and_queue(cx, window, &state, "two\nlines");
+    cx.update_window(window, |_, window, cx| {
+        state.update(cx, |state, cx| state.edit("draft", window, cx));
+    })
+    .unwrap();
+    draw(cx, window);
+
+    click_in(cx, window, "0", "edit");
+    assert!(messages.borrow().is_empty());
+    cx.update_window(window, |_, window, cx| {
+        let textarea = state.read(cx).textarea().read(cx);
+        assert_eq!(textarea.value(), "two\nlines\n\ndraft");
+        assert!(gpui_kit::Focusable::focus_handle(textarea, cx).is_focused(window));
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
+fn a_queue_is_accessible_and_takes_no_room_when_empty(cx: &mut TestAppContext) {
+    let (window, state, _, _) = show_queue(cx);
+    activate_accessibility(cx, window);
+    assert!(announced(cx, window).is_empty());
+    let top = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, window, _| {
+            window.find("prompt-stop").bounds().top()
+        })
+        .unwrap()
+    };
+    let empty = top(cx);
+    assert!(empty < px(60.), "{empty:?}");
+
+    write_and_queue(cx, window, &state, "Run the tests");
+    assert_eq!(announced(cx, window), ["1 queued"]);
+    assert!(top(cx) > empty);
+    let nodes = accessible(cx, window);
+    for (role, text) in [
+        ("List", "1 queued"),
+        ("ListItem", "Run the tests"),
+        ("Button", "Send now"),
+        ("Button", "Edit"),
+        ("Button", "Remove"),
+    ] {
+        let node = (role.to_owned(), text.to_owned());
+        assert!(nodes.contains(&node), "{node:?} is not in {nodes:?}");
+    }
+
+    click_in(cx, window, "0", "remove");
+    assert!(announced(cx, window).is_empty());
+    assert_eq!(top(cx), empty);
+}
+
+#[gpui_kit::test]
+fn a_queued_message_only_has_the_buttons_that_do_something(cx: &mut TestAppContext) {
+    let window = show(cx, |_, _| {
+        div()
+            .w(px(280.))
+            .child(
+                MessageQueue::new("queue")
+                    .message(QueuedMessage::new("0", LONG.repeat(20)))
+                    .on_remove(|_, _, _| {}),
+            )
+            .into_any_element()
+    });
+    cx.update_window(window, |_, window, _| {
+        assert!(window.try_find("remove").is_some());
+        assert!(window.try_find("edit").is_none());
+        assert!(window.try_find("send-now").is_none());
+        let queue = window.find("queue").bounds();
+        assert!(window.find("remove").bounds().right() <= queue.right());
+        assert!(queue.size.height < px(100.), "long messages are cut off");
+    })
+    .unwrap();
+}

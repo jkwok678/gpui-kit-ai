@@ -73,6 +73,11 @@ export const COMPONENT_GROUPS = [
 				description: 'A menu in the prompt input for the model, effort, or another setting.',
 			},
 			{
+				name: 'MessageQueue',
+				page: 'message-queue',
+				description: 'Messages that wait until the agent is done, to send now, edit, or remove.',
+			},
+			{
 				name: 'ContextUsage',
 				page: 'context-usage',
 				description: "How full the model's context window is, with details such as the cost.",

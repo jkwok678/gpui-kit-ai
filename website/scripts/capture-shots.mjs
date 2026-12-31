@@ -16,6 +16,7 @@ const DEMOS = [
   ['approval', 720, 240],
   ['plan', 720, 240],
   ['prompt-input', 720, 260],
+  ['message-queue', 720, 280],
   ['context-usage', 720, 220],
 ];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };

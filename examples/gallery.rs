@@ -12,9 +12,9 @@ use gpui_kit::{
     px,
 };
 use gpui_kit_ai::{
-    Approval, ApprovalKind, ApprovalOption, ContextUsage, Plan, PlanStep, PromptInput,
-    PromptInputEvent, PromptInputState, PromptPicker, PromptPickerOption, Reasoning, Status,
-    TerminalOutput, ToolCall, ToolCallGroup,
+    Approval, ApprovalKind, ApprovalOption, ContextUsage, MessageQueue, Plan, PlanStep,
+    PromptInput, PromptInputEvent, PromptInputState, PromptPicker, PromptPickerOption,
+    QueuedMessage, Reasoning, Status, TerminalOutput, ToolCall, ToolCallGroup,
 };
 
 const TEST_OUTPUT: &str = "\
@@ -30,6 +30,8 @@ struct Gallery {
     approved: Option<SharedString>,
     last_prompt: Option<SharedString>,
     prompt: Entity<PromptInputState>,
+    /// The ID and text of each message.
+    queue: Vec<(SharedString, SharedString)>,
     model: SharedString,
     effort: SharedString,
     _subscription: Subscription,
@@ -38,12 +40,26 @@ struct Gallery {
 impl Gallery {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let prompt = cx.new(|cx| PromptInputState::new(window, cx));
+        prompt.update(cx, |prompt, cx| {
+            prompt.set_can_queue(true, cx);
+            prompt.set_running(true, cx);
+        });
         let _subscription = cx.subscribe(&prompt, |this, prompt, event, cx| {
-            if let PromptInputEvent::Submit(text) = event {
-                this.last_prompt = Some(text.clone());
+            match event {
+                PromptInputEvent::Submit(text) => this.last_prompt = Some(text.clone()),
+                PromptInputEvent::Queue(text) => {
+                    // Messages are never reordered, so this is unique.
+                    let id = this
+                        .queue
+                        .last()
+                        .map_or(0, |(id, _)| id.parse().unwrap_or(0))
+                        + 1;
+                    this.queue.push((id.to_string().into(), text.clone()));
+                }
+                _ => {}
             }
             // There is no agent here, so sending only starts "working".
-            let running = matches!(event, PromptInputEvent::Submit(_));
+            let running = !matches!(event, PromptInputEvent::Stop);
             prompt.update(cx, |prompt, cx| prompt.set_running(running, cx));
             cx.notify();
         });
@@ -52,6 +68,7 @@ impl Gallery {
             approved: None,
             last_prompt: None,
             prompt,
+            queue: vec![("1".into(), "Then run the tests".into())],
             model: "large".into(),
             effort: "medium".into(),
             _subscription,
@@ -65,6 +82,31 @@ impl Gallery {
             self.open.remove(id);
         }
         cx.notify();
+    }
+
+    /// Takes a message out of the queue.
+    fn take(&mut self, id: &SharedString, cx: &mut Context<Self>) -> Option<SharedString> {
+        cx.notify();
+        let index = self.queue.iter().position(|(other, _)| other == id)?;
+        Some(self.queue.remove(index).1)
+    }
+
+    fn message_queue(&self, cx: &mut Context<Self>) -> MessageQueue {
+        let messages = self.queue.iter();
+        MessageQueue::new("queue")
+            .messages(messages.map(|(id, text)| QueuedMessage::new(id.clone(), text.clone())))
+            .on_send_now(cx.listener(|this, id: &SharedString, _, cx| {
+                this.last_prompt = this.take(id, cx);
+            }))
+            .on_edit(cx.listener(|this, id: &SharedString, window, cx| {
+                if let Some(text) = this.take(id, cx) {
+                    this.prompt
+                        .update(cx, |prompt, cx| prompt.edit(&text, window, cx));
+                }
+            }))
+            .on_remove(cx.listener(|this, id: &SharedString, _, cx| {
+                this.take(id, cx);
+            }))
     }
 
     fn model_picker(&self, cx: &mut Context<Self>) -> PromptPicker {
@@ -185,7 +227,8 @@ impl Render for Gallery {
                 PlanStep::new("Run the tests"),
                 PlanStep::new("Publish the crate").status(Status::Cancelled),
             ]))
-            .child(section("Prompt input"))
+            .child(section("Message queue and prompt input"))
+            .child(self.message_queue(cx))
             .child(
                 PromptInput::new(&self.prompt)
                     .child(self.model_picker(cx))
