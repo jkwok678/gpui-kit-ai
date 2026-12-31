@@ -1,0 +1,52 @@
+---
+title: ToolCallGroup
+description: Fold several tool calls under one header that sums them up.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`ToolCallGroup` puts several `ToolCall`s under one header, so that a long run does not fill the
+conversation. The header shows what the agent is doing now and, afterwards, how it went.
+
+<LiveDemo
+	demo="tool-call-group"
+	title="ToolCallGroup component demo"
+	alt="An open group of five tool calls whose header says that one failed, above a Run again button"
+	height="320px"
+/>
+
+## API
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `ToolCallGroup::new` | `fn new(id: impl Into<ElementId>) -> Self` | Closed, no calls | Creates a closed group without calls. |
+| `.call` | `fn call(self, call: ToolCall) -> Self` | Empty | Adds a call. |
+| `.calls` | `fn calls(self, calls: impl IntoIterator<Item = ToolCall>) -> Self` | Empty | Adds several calls. |
+| `.running` | `fn running(self, running: bool) -> Self` | `false` | Sets whether more calls may follow. |
+| `.open` | `fn open(self, open: bool) -> Self` | `false` | Controls whether the calls are visible. |
+| `.on_toggle` | `fn on_toggle(self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the next open state (`true` to open, `false` to close). |
+
+## The header
+
+The group works out its header from the status of its calls:
+
+| Situation | Example |
+| --- | --- |
+| One call is running | Run cargo test, 3 of 8 done |
+| Several calls are running | Running 2 tool calls, 3 of 8 done |
+| Between two calls | Working…, 3 of 3 done |
+| Finished | 8 tool calls, Completed |
+| Finished with problems | 8 tool calls, 1 failed, 2 cancelled |
+
+Failed and cancelled calls count as done. Failures also show while the group is still running.
+
+## Behavior notes
+
+- **Set `running` until the turn is over:** The group cannot know whether the agent will call another
+  tool. Without it, the header says that the work is finished each time the agent pauses.
+- **Keep approvals outside:** Put an `Approval` next to the group, not in one of its calls. Closing
+  the group would hide the question.
+- **Controlled expansion:** The group and each of its calls have their own `open` state, which your
+  view keeps.
+- **Assistive technology:** The header is read out once, when the group finishes. The calls of an
+  open group are also read out as they finish.

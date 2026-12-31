@@ -8,6 +8,7 @@
 //!
 //! - [`Reasoning`]: the model's thinking, collapsed once it is done
 //! - [`ToolCall`]: one tool call, its status and its details
+//! - [`ToolCallGroup`]: several tool calls under one header
 //! - [`TerminalOutput`]: a command, what it printed and how it ended
 //! - [`Approval`]: asks before the agent does something
 //! - [`Plan`]: the steps the agent intends to take
@@ -31,6 +32,7 @@ mod reasoning;
 mod status;
 mod terminal_output;
 mod tool_call;
+mod tool_call_group;
 
 pub use approval::{Approval, ApprovalKind, ApprovalOption};
 pub use plan::{Plan, PlanStep};
@@ -40,3 +42,4 @@ pub use reasoning::Reasoning;
 pub use status::Status;
 pub use terminal_output::TerminalOutput;
 pub use tool_call::ToolCall;
+pub use tool_call_group::ToolCallGroup;
