@@ -162,8 +162,10 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 		if (!baseSrc) return;
 
 		const internalScroll = frame.dataset.internalScroll === 'true';
+		const useInternalScroll =
+			internalScroll && !state.optInOrigin && !window.matchMedia('(pointer: coarse)').matches;
 		const theme = getIsDark() ? 'dark' : 'light';
-		const src = `${baseSrc}&theme=${theme}${internalScroll ? '&scroll=internal' : ''}`;
+		const src = `${baseSrc}&theme=${theme}${useInternalScroll ? '&scroll=internal' : ''}`;
 
 		const iframe = document.createElement('iframe');
 		iframe.className = 'live-demo-iframe';

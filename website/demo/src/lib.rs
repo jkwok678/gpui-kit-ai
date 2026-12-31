@@ -8,7 +8,7 @@ use gpui_kit::{
     AnyView, App, AppContext as _, Application, ApplicationHandle, IntoElement, Render,
     TaskExt as _, Window, WindowOptions,
     component::theme::{Theme, ThemeMode},
-    web::WebPlatform,
+    web::{CanvasFontFallback, WebBackendPreference, WebPlatform},
 };
 use wasm_bindgen::prelude::*;
 
@@ -93,7 +93,11 @@ pub fn run(demo: &str, dark: bool) {
     } else {
         ThemeMode::Light
     };
-    let platform = Rc::new(WebPlatform::new(false));
+    let platform = Rc::new(WebPlatform::new_with_backend_and_font_fallback(
+        false,
+        WebBackendPreference::Auto,
+        CanvasFontFallback::EmojiAndCjk,
+    ));
     let handle = Application::with_platform(platform)
         .with_assets(Icons)
         .run_embedded(move |cx| {

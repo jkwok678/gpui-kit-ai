@@ -325,11 +325,39 @@
 
 /* API tables polish */
 .sl-markdown-content table {
+	display: block;
+	overflow-x: auto;
+	width: 100%;
+	table-layout: auto;
 	font-size: 0.9rem;
 }
 
+.sl-markdown-content :is(th, td) {
+	padding: 0.5rem 0.75rem;
+}
+
+.sl-markdown-content :is(th:first-child, td:first-child) {
+	padding-inline-start: 0;
+}
+
+.sl-markdown-content :is(th:last-child, td:last-child) {
+	padding-inline-end: 0;
+}
+
 .sl-markdown-content table code {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.sl-markdown-content table td:first-child code {
 	white-space: nowrap;
+	overflow-wrap: normal;
+}
+
+@media (min-width: 80rem) {
+	.sl-markdown-content table {
+		display: table;
+	}
 }
 
 .sr-only {

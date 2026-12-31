@@ -68,9 +68,13 @@
       });
 
       let readyNotified = false;
+      let errorNotified = false;
+      const originalConsoleError = console.error.bind(console);
+
       function notifyReady() {
         if (readyNotified) return;
         readyNotified = true;
+        console.error = originalConsoleError;
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             window.parent?.postMessage({ type: "gpui-ready", demo }, "*");
@@ -78,17 +82,57 @@
         });
       }
 
+      function notifyError(message) {
+        if (readyNotified || errorNotified) return;
+        errorNotified = true;
+        console.error = originalConsoleError;
+        window.parent?.postMessage({ type: "gpui-error", demo, message }, "*");
+      }
+
+      async function hasGraphicsBackend() {
+        if (navigator.gpu) {
+          try {
+            if (await navigator.gpu.requestAdapter()) return true;
+          } catch {}
+        }
+        try {
+          const probe = document.createElement("canvas");
+          const gl = probe.getContext("webgl2");
+          if (gl) {
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+            return true;
+          }
+        } catch {}
+        return false;
+      }
+
       window.__gpuiOnReady = notifyReady;
 
-      try {
-        const mod = await import("./gpui_kit_ai_demo.js");
-        await mod.default();
-        wasmSetTheme = mod.set_theme;
-        mod.run(demo, initialDark);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        console.error("[gpui-kit-ai-demo]", err);
-        window.parent?.postMessage({ type: "gpui-error", demo, message }, "*");
+      if (!(await hasGraphicsBackend())) {
+        notifyError("No WebGPU or WebGL2 graphics backend available.");
+      } else {
+        try {
+          const mod = await import("./gpui_kit_ai_demo.js");
+          await mod.default();
+          wasmSetTheme = mod.set_theme;
+          const graphicsInitError = "Failed to initialize browser graphics";
+          console.error = (...args) => {
+            originalConsoleError(...args);
+            if (readyNotified || errorNotified) return;
+            const text = args
+              .map((arg) => (arg instanceof Error ? arg.message : String(arg)))
+              .join(" ");
+            const idx = text.indexOf(graphicsInitError);
+            if (idx !== -1) {
+              notifyError(text.slice(idx));
+            }
+          };
+          mod.run(demo, initialDark);
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          originalConsoleError("[gpui-kit-ai-demo]", err);
+          notifyError(message);
+        }
       }
     </script>
   </body>
