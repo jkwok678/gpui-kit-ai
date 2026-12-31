@@ -3,7 +3,7 @@ title: gpui-kit-ai
 description: Unofficial AI interface components for GPUI, built on GPUI Kit.
 template: splash
 hero:
-  tagline: Unofficial AI interface components for GPUI, built on GPUI Kit. Reasoning blocks, tool calls, approvals, plans, and a prompt input.
+  tagline: Unofficial AI interface components for GPUI, built on GPUI Kit. Tool calls, plans, approvals, changed files, a prompt input, and the rest of an agent's interface.
   actions:
     - text: Get Started
       link: getting-started/
@@ -17,27 +17,26 @@ hero:
       icon: external
 ---
 
+import { Code } from '@astrojs/starlight/components';
 import ComponentGroups from '../../components/ComponentGroups.astro';
 import LiveDemo from '../../components/LiveDemo.astro';
+import { INSTALL_COMMAND } from '../../lib/site-meta.mjs';
 
-<div class="gpui-unofficial-note" role="note">
-	<strong>Unofficial project.</strong> <code>gpui-kit-ai</code> is an independent crate and is not
-	affiliated with or endorsed by GPUI Kit, Longbridge, or Zed Industries.
-</div>
-
-<div class="gpui-install-bar" aria-label="Install command">
-	<span class="gpui-install-prompt">$</span>
-	<code>cargo add gpui-kit-ai</code>
-</div>
+<Code code={INSTALL_COMMAND} lang="sh" frame="none" />
 
 <LiveDemo
 	demo="playground"
 	title="gpui-kit-ai interactive playground"
-	alt="Interactive GPUI Kit AI component gallery showing Reasoning, ToolCall, Approval, Plan, and PromptInput"
+	alt="An agent session built from the gpui-kit-ai components, with a prompt input at the end"
 	height="760px"
 	showCode={false}
 	allowInternalScroll={false}
 />
+
+<div class="gpui-unofficial-note">
+	`gpui-kit-ai` is an independent project. It is not affiliated with or endorsed by GPUI Kit,
+	Longbridge, or Zed Industries.
+</div>
 
 ## Components
 

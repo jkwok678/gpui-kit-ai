@@ -10,10 +10,11 @@ interface Props {
 	darkShot: string;
 	demoBaseSrc: string;
 	downloadSize: string;
+	rawBytes?: number;
 	allowInternalScroll: boolean;
 }
 
-const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, downloadSize, allowInternalScroll } =
+const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, downloadSize, rawBytes, allowInternalScroll } =
 	Astro.props;
 ---
 
@@ -25,6 +26,7 @@ const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, downloadSize
 	data-demo-title={title}
 	data-demo-base-src={demoBaseSrc}
 	data-download-size={downloadSize}
+	data-raw-bytes={rawBytes}
 	data-internal-scroll={allowInternalScroll ? 'true' : 'false'}
 	data-state="static"
 	data-needs-opt-in="false"
@@ -32,7 +34,8 @@ const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, downloadSize
 	<div class="live-demo-chrome">
 		<span class="live-demo-chrome-title">{title}</span>
 		<div class="live-demo-chrome-actions">
-			<button type="button" class="live-demo-close" data-close-demo hidden>
+			<button type="button" class="live-demo-button" data-restart-demo hidden>Restart</button>
+			<button type="button" class="live-demo-button" data-close-demo hidden>
 				Close demo
 			</button>
 			<div class="live-demo-status" aria-hidden="true">
@@ -42,6 +45,7 @@ const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, downloadSize
 		</div>
 	</div>
 	<div class="live-demo-stage" data-live-demo-stage>
+		<div class="live-demo-progress"></div>
 		<div class="live-demo-backdrop">
 			<img
 				class="live-demo-shot live-demo-shot--light"

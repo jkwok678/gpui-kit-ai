@@ -2,7 +2,7 @@
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import DemoFrame from './DemoFrame.astro';
 import { DEMOS, loadDemoSnippet, normalizeBaseUrl, type DemoId } from '../lib/demo-code';
-import { loadDemoMeta } from '../lib/site-meta.mjs';
+import { loadDemoMeta, SOURCE_URL } from '../lib/site-meta.mjs';
 
 interface Props {
 	demo: DemoId;
@@ -34,6 +34,7 @@ const frameProps = {
 	darkShot: `${base}shots/${demo}-dark.png`,
 	demoBaseSrc: `${base}demo/demo.html?${demoParams}`,
 	downloadSize: demoMeta ? ` (~${(demoMeta.gzipBytes / 1e6).toFixed(1)} MB)` : '',
+	rawBytes: demoMeta?.rawBytes,
 	allowInternalScroll,
 };
 const snippet = showCode ? loadDemoSnippet(demo) : null;
@@ -47,6 +48,7 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 			</TabItem>
 			<TabItem label="Code">
 				<Code code={snippet.code} lang="rust" title={snippet.title} />
+				<p><a href={`${SOURCE_URL}${snippet.displayPath}`}>View the full source on GitHub</a></p>
 			</TabItem>
 		</Tabs>
 	) : (
@@ -58,12 +60,10 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 <script>
 	interface DemoState {
 		iframe: HTMLIFrameElement | null;
-		slowTimerId: number | null;
 		timeoutId: number | null;
 		optInOrigin: boolean;
 	}
 
-	const SLOW_HINT_MS = 8_000;
 	const LOAD_TIMEOUT_MS = 60_000;
 	const stateMap = new WeakMap<HTMLElement, DemoState>();
 	let activeFrame: HTMLElement | null = null;
@@ -85,17 +85,13 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 	function getState(frame: HTMLElement): DemoState {
 		let state = stateMap.get(frame);
 		if (!state) {
-			state = { iframe: null, slowTimerId: null, timeoutId: null, optInOrigin: false };
+			state = { iframe: null, timeoutId: null, optInOrigin: false };
 			stateMap.set(frame, state);
 		}
 		return state;
 	}
 
-	function clearTimers(state: DemoState) {
-		if (state.slowTimerId !== null) {
-			window.clearTimeout(state.slowTimerId);
-			state.slowTimerId = null;
-		}
+	function clearLoadTimeout(state: DemoState) {
 		if (state.timeoutId !== null) {
 			window.clearTimeout(state.timeoutId);
 			state.timeoutId = null;
@@ -122,6 +118,9 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 			closeBtn.hidden = !(state.optInOrigin && (status === 'loading' || status === 'ready'));
 		}
 
+		const restartBtn = frame.querySelector<HTMLButtonElement>('[data-restart-demo]');
+		if (restartBtn) restartBtn.hidden = status !== 'ready';
+
 		const errorEl = frame.parentElement?.querySelector<HTMLElement>('[data-demo-error]');
 		if (errorEl) {
 			if (status === 'error' && options?.errorMessage) {
@@ -139,7 +138,7 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 		options?: { errorMessage?: string; restoreOptIn?: boolean }
 	) {
 		const state = getState(frame);
-		clearTimers(state);
+		clearLoadTimeout(state);
 		if (state.iframe) {
 			state.iframe.remove();
 			state.iframe = null;
@@ -180,18 +179,18 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 
 		state.iframe = iframe;
 		activeFrame = frame;
+		frame.style.setProperty('--live-demo-progress', '0');
 		setFrameStatus(frame, 'loading');
 		const stage = frame.querySelector<HTMLElement>('[data-live-demo-stage]') ?? frame;
 		stage.appendChild(iframe);
 
-		state.slowTimerId = window.setTimeout(() => {
-			if (frame.dataset.state === 'loading') {
-				setFrameStatus(frame, 'loading', {
-					statusText: `Still downloading${frame.dataset.downloadSize}…`,
-				});
-			}
-		}, SLOW_HINT_MS);
+		startLoadTimeout(frame);
+	}
 
+	/** Gives up on a demo that makes no progress for a while. */
+	function startLoadTimeout(frame: HTMLElement) {
+		const state = getState(frame);
+		clearLoadTimeout(state);
 		state.timeoutId = window.setTimeout(() => {
 			if (frame.dataset.state !== 'ready') {
 				teardownFrame(frame, 'error', {
@@ -200,6 +199,21 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 				});
 			}
 		}, LOAD_TIMEOUT_MS);
+	}
+
+	function showProgress(frame: HTMLElement, loaded: number) {
+		startLoadTimeout(frame);
+		// Unpacked bytes, like the ones the demo counts.
+		const total = Number(frame.dataset.rawBytes);
+		if (!total) return;
+		const progress = Math.min(loaded / total, 1);
+		frame.style.setProperty('--live-demo-progress', String(progress));
+		setFrameStatus(frame, 'loading', {
+			statusText:
+				progress < 1
+					? `Loading demo${frame.dataset.downloadSize} ${Math.floor(progress * 100)}%`
+					: 'Starting demo…',
+		});
 	}
 
 	function syncThemeToActiveFrame() {
@@ -222,8 +236,10 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 			if (!state.iframe || event.source !== state.iframe.contentWindow) return;
 			if (data.demo !== activeFrame.dataset.demo) return;
 
-			if (data.type === 'gpui-ready') {
-				clearTimers(state);
+			if (data.type === 'gpui-progress') {
+				showProgress(activeFrame, data.loaded);
+			} else if (data.type === 'gpui-ready') {
+				clearLoadTimeout(state);
 				setFrameStatus(activeFrame, 'ready');
 				syncThemeToActiveFrame();
 			} else if (data.type === 'gpui-error') {
@@ -279,6 +295,11 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 
 			frame.querySelector<HTMLButtonElement>('[data-launch-demo]')?.addEventListener('click', () => {
 				frame.dataset.needsOptIn = 'false';
+				activateFrame(frame);
+			});
+
+			frame.querySelector<HTMLButtonElement>('[data-restart-demo]')?.addEventListener('click', () => {
+				teardownFrame(frame, 'static');
 				activateFrame(frame);
 			});
 

@@ -89,6 +89,17 @@
         window.parent?.postMessage({ type: "gpui-error", demo, message }, "*");
       }
 
+      function countBytes() {
+        let loaded = 0;
+        return new TransformStream({
+          transform(chunk, controller) {
+            loaded += chunk.byteLength;
+            window.parent?.postMessage({ type: "gpui-progress", demo, loaded }, "*");
+            controller.enqueue(chunk);
+          },
+        });
+      }
+
       async function hasGraphicsBackend() {
         if (navigator.gpu) {
           try {
@@ -115,7 +126,10 @@
           // Keeps the browser from mixing cached files of two builds.
           const version = params.has("v") ? `?v=${encodeURIComponent(params.get("v"))}` : "";
           const mod = await import(`./gpui_kit_ai_demo.js${version}`);
-          await mod.default({ module_or_path: `./gpui_kit_ai_demo_bg.wasm${version}` });
+          const wasm = await fetch(`./gpui_kit_ai_demo_bg.wasm${version}`);
+          if (!wasm.ok) throw new Error(`Could not download the demo (${wasm.status}).`);
+          // Counting a copy of the stream lets the browser compile while it downloads.
+          await mod.default({ module_or_path: new Response(wasm.body.pipeThrough(countBytes()), wasm) });
           wasmSetTheme = mod.set_theme;
           const graphicsInitError = "Failed to initialize browser graphics";
           console.error = (...args) => {

@@ -11,11 +11,13 @@ light/dark colors.
 
 | Token | Where it is used |
 | --- | --- |
-| `theme.muted_foreground` | `Reasoning` header and body text, `ToolCall` status label, `Approval` chosen outcome, `Plan` progress counter and `Completed`/`Cancelled` steps, and `Status` icons for `Pending`, `Running`, and `Cancelled`. |
-| `theme.success` | `Status::Completed` icon (`IconName::CircleCheck`). |
-| `theme.danger` | `Status::Failed` icon (`IconName::CircleX`). |
-| `theme.border` | Card border on `Approval`, `Plan`, and `PromptInput`. |
-| `theme.radius_lg` | Rounded corners on `Approval`, `Plan`, and `PromptInput`. |
+| `theme.muted_foreground` | Secondary text and icons in every group of components, and the `Status` icons for `Pending`, `Running`, and `Cancelled`. |
+| `theme.success` | The `Status::Completed` icon, and added lines in `ChangedFiles`. |
+| `theme.warning` | `ContextUsage` from 65% full. |
+| `theme.danger` | The `Status::Failed` icon, `RunError`, removed lines in `ChangedFiles`, a failed command in `TerminalOutput`, and `ContextUsage` from 85% full. |
+| `theme.border`, `theme.radius_lg` | The cards: `Approval`, `Plan`, `ChangedFiles`, `TerminalOutput`, `MessageQueue`, and `PromptInput`. |
+| `theme.red`, `theme.green`, `theme.yellow`, `theme.blue`, `theme.magenta`, `theme.cyan` | The ANSI colors in `TerminalOutput`. |
+| `theme.mono_font_family` | The text in `TerminalOutput`. |
 
 Button variants (`ghost`, `outline`, `primary`) inside disclosures, `Approval`, and `PromptInput`
 inherit their colors from GPUI Kit's active button theme tokens. Your surrounding container should
@@ -42,8 +44,8 @@ fn set_dark_mode(dark: bool, cx: &mut App) {
 }
 ```
 
-Toggle the site's light/dark theme switcher in the header on any page with a live demo to see all
-five components switch themes live via `Theme::change`.
+Toggle this site's theme switcher on any page with a live demo to see the components change with
+`Theme::change`.
 
 ## Customizing colors
 
@@ -73,5 +75,4 @@ fn apply_theme(dark: bool, cx: &mut App) {
 }
 ```
 
-Because `Reasoning`, `ToolCall`, `Approval`, `Plan`, and `PromptInput` all read `cx.theme()` inside
-`render`, updated colors apply immediately on the next frame.
+Because every component reads `cx.theme()` inside `render`, updated colors apply on the next frame.

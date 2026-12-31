@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { COMPONENT_GROUPS } from './src/lib/component-groups.mjs';
-import { CHANNEL, IS_MASTER, REPO_URL, SITE_ROOT } from './src/lib/site-meta.mjs';
+import { API_DOCS_URL, CHANNEL, IS_MASTER, REPO_URL, SITE_ROOT } from './src/lib/site-meta.mjs';
 
 const head = [];
 if (CHANNEL !== 'dev') {
@@ -32,7 +32,7 @@ export default defineConfig({
 				{
 					icon: 'open-book',
 					label: 'docs.rs',
-					href: 'https://docs.rs/gpui-kit-ai',
+					href: API_DOCS_URL,
 				},
 				{
 					icon: 'seti:rust',
@@ -61,6 +61,7 @@ export default defineConfig({
 						{ label: 'Theming', slug: 'guides/theming' },
 					],
 				},
+				{ label: 'Changelog', slug: 'changelog' },
 			],
 			customCss: ['./src/styles/custom.css'],
 			head,
