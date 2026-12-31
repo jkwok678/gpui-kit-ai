@@ -72,6 +72,17 @@ export const COMPONENT_GROUPS = [
 		],
 	},
 	{
+		name: 'Answers',
+		description: 'What belongs to the text the agent answers with.',
+		components: [
+			{
+				name: 'Sources',
+				page: 'sources',
+				description: 'What an answer is based on, such as web pages or files, numbered to refer to.',
+			},
+		],
+	},
+	{
 		name: 'Prompt',
 		description: 'Where the user writes, and what belongs around it.',
 		components: [

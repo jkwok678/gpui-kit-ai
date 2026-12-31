@@ -33,6 +33,11 @@ export const DEMOS = {
 		defaultHeight: '360px',
 		displayPath: 'website/demo/src/demos/changed_files.rs',
 	},
+	sources: {
+		file: 'sources.rs',
+		defaultHeight: '230px',
+		displayPath: 'website/demo/src/demos/sources.rs',
+	},
 	approval: {
 		file: 'approval.rs',
 		defaultHeight: '240px',

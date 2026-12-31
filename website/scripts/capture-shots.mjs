@@ -14,6 +14,7 @@ const DEMOS = [
   ['tool-call-group', 720, 320],
   ['terminal-output', 720, 340],
   ['changed-files', 720, 360],
+  ['sources', 720, 230],
   ['approval', 720, 240],
   ['run-error', 720, 370],
   ['checkpoint', 720, 330],

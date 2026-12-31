@@ -1,0 +1,66 @@
+---
+title: Sources
+description: List what an answer is based on, such as web pages or files.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`Sources` lists what an answer is based on, under a header that says how many there are. Put it
+below the answer.
+
+<LiveDemo
+	demo="sources"
+	title="Sources component demo"
+	alt="An answer that refers to its sources by number, above an open list of three numbered web pages with their domains"
+	height="230px"
+/>
+
+## API
+
+### `Sources`
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `Sources::new` | `fn new(id: impl Into<ElementId>) -> Self` | Closed, empty | Creates a list. |
+| `.source` | `fn source(self, source: Source) -> Self` | — | Appends one source. |
+| `.sources` | `fn sources(self, sources: impl IntoIterator<Item = Source>) -> Self` | Empty | Appends multiple sources. |
+| `.open` | `fn open(self, open: bool) -> Self` | `false` | Controls whether the sources are visible. |
+| `.on_toggle` | `fn on_toggle(self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the next open state (`true` to open, `false` to close). |
+| `.on_select` | `fn on_select(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the `id` of a source the user wants to see. |
+
+### `Source`
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `Source::new` | `fn new(id: impl Into<SharedString>, title: impl Into<SharedString>) -> Self` | No detail | Creates a source. `id` is what `on_select` receives, for example a URL or a path. It is not shown. |
+| `.detail` | `fn detail(self, detail: impl Into<SharedString>) -> Self` | `None` | Adds where it is from, such as the domain of a web page. |
+
+## Opening a source
+
+The component never opens anything itself. Use `cx.open_url` for a web page, or show a file in your
+own editor.
+
+URLs often come from the model or from a web page, so check them first. As in the demo, only open
+the schemes you expect: others can start any app that is registered for them. Pass the real domain
+as `detail`, taken from the URL, so that users know where a link leads.
+
+## Referring to a source
+
+The sources are numbered in the order you add them. If your agent marks its claims, write the same
+numbers into the answer, for example `[1]`. In Markdown they can be links. GPUI Kit's `TextView`
+opens links itself, so set its `on_link_click` to check those URLs as well.
+
+## Behavior notes
+
+- **Always visible:** Set `open(true)` and leave out `on_toggle`. The header is then plain text.
+- **No handler:** Without `on_select`, the sources are plain text as well.
+- **No sources:** It takes up no room, so you can keep it there while the answer arrives.
+- **Long titles:** Titles and details are cut off, so each source stays on one line. Assistive
+  technology gets the whole text.
+- **Assistive technology:** The sources are a list, and each says its position. New ones are not read
+  out, so that they do not interrupt the answer.
+
+## When to use
+
+Use `Sources` for what the final answer relies on. For what the agent looked at on the way, a
+[`ToolCall`](../tool-call/) is enough.

@@ -17,6 +17,7 @@ use gpui_kit::{
 use gpui_kit_ai::*;
 
 mod activity;
+mod answers;
 mod coding;
 mod prompt;
 
