@@ -14,8 +14,8 @@ use gpui_kit::{
 use gpui_kit_ai::{
     Approval, ApprovalKind, ApprovalOption, ChangedFile, ChangedFiles, Checkpoint, ContextUsage,
     FileChange, MessageQueue, Plan, PlanStep, PromptInput, PromptInputEvent, PromptInputState,
-    PromptPicker, PromptPickerOption, QueuedMessage, Reasoning, RunError, Status, TerminalOutput,
-    ToolCall, ToolCallGroup,
+    PromptPicker, PromptPickerOption, QueuedMessage, Reasoning, RunError, Status, Suggestions,
+    TerminalOutput, ToolCall, ToolCallGroup,
 };
 
 const TEST_OUTPUT: &str = "\
@@ -290,6 +290,15 @@ impl Render for Gallery {
                     .on_restore(cx.listener(|this, _, _, cx| {
                         this.restored = true;
                         cx.notify();
+                    })),
+            )
+            .child(section("Suggestions"))
+            .child(
+                Suggestions::new("suggestions")
+                    .suggestions(["Run the tests", "Explain the changes", "Commit this"])
+                    .on_select(cx.listener(|this, text: &SharedString, window, cx| {
+                        this.prompt
+                            .update(cx, |prompt, cx| prompt.edit(text, window, cx));
                     })),
             )
             .child(section("Message queue and prompt input"))

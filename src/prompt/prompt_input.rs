@@ -96,8 +96,9 @@ impl PromptInputState {
         cx.notify();
     }
 
-    /// Lets the user change `text`, such as a message from the queue. It goes in
-    /// front of what they are already writing, so that nothing is lost.
+    /// Lets the user change `text`, such as a message from the queue or one of
+    /// the [`Suggestions`](crate::Suggestions). It goes in front of what they are
+    /// already writing, so that nothing is lost.
     pub fn edit(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         let separator = if self.prompt(cx).is_empty() {
             ""

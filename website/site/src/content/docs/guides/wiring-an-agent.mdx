@@ -93,6 +93,8 @@ To let the user write ahead while the agent works, call `set_can_queue(true, cx)
 handle `PromptInputEvent::Queue`, and show a
 [`MessageQueue`](../../components/message-queue/#filling-the-queue).
 
+To help the user start, show [`Suggestions`](../../components/suggestions/) while there are no turns.
+
 ## 3. Apply agent events as they stream in
 
 As your agent client yields updates over a channel (or async stream), match each event inside

@@ -1,0 +1,53 @@
+---
+title: Suggestions
+description: Offer prompts that the user can pick instead of writing one.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`Suggestions` is a row of prompts to pick from. Put it above a `PromptInput`, in a new conversation
+or after an answer.
+
+<LiveDemo
+	demo="suggestions"
+	title="Suggestions component demo"
+	alt="Four suggested prompts, such as Find and fix a bug, above an empty prompt input"
+	height="250px"
+/>
+
+## API
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `Suggestions::new` | `fn new(id: impl Into<ElementId>) -> Self` | Empty | Creates an element without prompts. |
+| `.suggestion` | `fn suggestion(self, text: impl Into<SharedString>) -> Self` | — | Appends one prompt. |
+| `.suggestions` | `fn suggestions(self, suggestions: impl IntoIterator<Item = impl Into<SharedString>>) -> Self` | Empty | Appends multiple prompts. |
+| `.on_select` | `fn on_select(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the text of the prompt the user picked. |
+
+## Handling a pick
+
+What happens to the picked prompt is up to you:
+
+- **Let the user change it:** Pass it to `PromptInputState::edit`, as in the demo. It goes in front
+  of what they are already writing, and the prompt input gets the focus. Picking two prompts
+  therefore puts both there. This suits prompts that need details, or that start something big.
+- **Send it right away:** Do the same as for `PromptInputEvent::Submit`. This suits short replies
+  such as "Run the tests". A draft in the prompt input stays there.
+
+If the agent should get a longer prompt than the one you show, look it up by the text in
+`on_select`.
+
+## Behavior notes
+
+- **While the agent works:** Leave the component out, or pass it no prompts. Suggestions for the
+  last answer rarely fit the next one.
+- **No prompts:** It takes up no room, so you can keep it there until your agent has suggestions.
+- **No handler:** Without `on_select`, the prompts are disabled.
+- **Long prompts:** They wrap and are never cut off, so users can read all of what they ask.
+- **Assistive technology:** The prompts are buttons in a group named "Suggestions". New ones are not
+  read out, so that they do not interrupt the answer.
+
+## When to use
+
+Use `Suggestions` for prompts the user may ignore. When the agent needs an answer before it can go
+on, use [`Approval`](../approval/).

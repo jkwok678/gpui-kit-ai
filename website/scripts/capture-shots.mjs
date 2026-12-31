@@ -19,6 +19,7 @@ const DEMOS = [
   ['checkpoint', 720, 330],
   ['plan', 720, 240],
   ['prompt-input', 720, 260],
+  ['suggestions', 720, 250],
   ['message-queue', 720, 280],
   ['context-usage', 720, 220],
 ];

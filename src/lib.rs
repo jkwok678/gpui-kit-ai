@@ -25,6 +25,7 @@
 //!
 //! - [`PromptInput`]: the text area, with send and stop
 //! - [`PromptPicker`]: picks the model, effort or another setting for the prompt
+//! - [`Suggestions`]: prompts to pick instead of writing one
 //! - [`MessageQueue`]: messages that wait until the agent is done
 //! - [`ContextUsage`]: how full the model's context window is
 //!
@@ -50,6 +51,6 @@ pub use activity::{
 pub use coding::{ChangedFile, ChangedFiles, FileChange, TerminalOutput};
 pub use prompt::{
     ContextUsage, MessageQueue, PromptInput, PromptInputEvent, PromptInputState, PromptPicker,
-    PromptPickerOption, QueuedMessage,
+    PromptPickerOption, QueuedMessage, Suggestions,
 };
 pub use status::Status;
