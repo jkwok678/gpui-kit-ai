@@ -21,6 +21,7 @@ streaming Markdown. This crate adds what an agent needs around them:
 | `Approval` | A question before the agent does something |
 | `Plan` | The agent's steps and how far it has got |
 | `PromptInput` | Where the user writes, with send and stop |
+| `PromptPicker` | A menu in the prompt input for the model, effort or another setting |
 
 The components only draw and report what the user did. They never talk to a model.
 

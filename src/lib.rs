@@ -11,6 +11,7 @@
 //! - [`Approval`]: asks before the agent does something
 //! - [`Plan`]: the steps the agent intends to take
 //! - [`PromptInput`]: where the user writes, with send and stop
+//! - [`PromptPicker`]: picks the model, effort or another setting for the prompt
 //!
 //! All but the prompt input are controlled: they draw the values you pass and
 //! report what the user did through callbacks. None of them talk to a model.
@@ -23,6 +24,7 @@ mod approval;
 mod disclosure;
 mod plan;
 mod prompt_input;
+mod prompt_picker;
 mod reasoning;
 mod status;
 mod tool_call;
@@ -30,6 +32,7 @@ mod tool_call;
 pub use approval::{Approval, ApprovalKind, ApprovalOption};
 pub use plan::{Plan, PlanStep};
 pub use prompt_input::{PromptInput, PromptInputEvent, PromptInputState};
+pub use prompt_picker::{PromptPicker, PromptPickerOption};
 pub use reasoning::Reasoning;
 pub use status::Status;
 pub use tool_call::ToolCall;

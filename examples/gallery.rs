@@ -13,7 +13,7 @@ use gpui_kit::{
 };
 use gpui_kit_ai::{
     Approval, ApprovalKind, ApprovalOption, Plan, PlanStep, PromptInput, PromptInputEvent,
-    PromptInputState, Reasoning, Status, ToolCall,
+    PromptInputState, PromptPicker, PromptPickerOption, Reasoning, Status, ToolCall,
 };
 
 struct Gallery {
@@ -21,6 +21,8 @@ struct Gallery {
     approved: Option<SharedString>,
     last_prompt: Option<SharedString>,
     prompt: Entity<PromptInputState>,
+    model: SharedString,
+    effort: SharedString,
     _subscription: Subscription,
 }
 
@@ -41,6 +43,8 @@ impl Gallery {
             approved: None,
             last_prompt: None,
             prompt,
+            model: "large".into(),
+            effort: "medium".into(),
             _subscription,
         }
     }
@@ -52,6 +56,33 @@ impl Gallery {
             self.open.remove(id);
         }
         cx.notify();
+    }
+
+    fn model_picker(&self, cx: &mut Context<Self>) -> PromptPicker {
+        PromptPicker::new("model", "Model")
+            .options([
+                PromptPickerOption::new("large", "Demo Large"),
+                PromptPickerOption::new("small", "Demo Small"),
+            ])
+            .selected(self.model.clone())
+            .on_select(cx.listener(|this, id: &SharedString, _, cx| {
+                this.model = id.clone();
+                cx.notify();
+            }))
+    }
+
+    fn effort_picker(&self, cx: &mut Context<Self>) -> PromptPicker {
+        PromptPicker::new("effort", "Effort")
+            .options([
+                PromptPickerOption::new("low", "Low"),
+                PromptPickerOption::new("medium", "Medium"),
+                PromptPickerOption::new("high", "High"),
+            ])
+            .selected(self.effort.clone())
+            .on_select(cx.listener(|this, id: &SharedString, _, cx| {
+                this.effort = id.clone();
+                cx.notify();
+            }))
     }
 
     fn tool_call(
@@ -129,7 +160,14 @@ impl Render for Gallery {
                 PlanStep::new("Publish the crate").status(Status::Cancelled),
             ]))
             .child(section("Prompt input"))
-            .child(PromptInput::new(&self.prompt).child("Demo model"))
+            .child(
+                PromptInput::new(&self.prompt)
+                    .child(self.model_picker(cx))
+                    // Not every model lets the user choose the effort.
+                    .when(self.model == "large", |this| {
+                        this.child(self.effort_picker(cx))
+                    }),
+            )
             .children(
                 self.last_prompt
                     .as_ref()

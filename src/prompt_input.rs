@@ -1,6 +1,6 @@
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement,
-    RenderOnce, SharedString, Styled as _, Subscription, Window,
+    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _,
+    IntoElement, ParentElement, RenderOnce, SharedString, Styled as _, Subscription, Window,
     component::{
         ActiveTheme as _, Disableable as _, IconName, Sizable as _,
         button::{Button, ButtonVariants as _},
@@ -8,7 +8,6 @@ use gpui_kit::{
         input::{InputEvent, Textarea, TextareaState},
         v_flex,
     },
-    div,
 };
 
 /// What the user is writing, and whether the agent is busy.
@@ -93,8 +92,8 @@ impl PromptInputState {
 
 /// Where the user writes. Enter sends and Shift+Enter adds a line.
 ///
-/// Children appear beside the send button, which suits a model picker or an
-/// attach button.
+/// Children appear beside the send button, which suits an attach button or a
+/// [`PromptPicker`](crate::PromptPicker) for the model.
 #[derive(IntoElement)]
 pub struct PromptInput {
     state: Entity<PromptInputState>,
@@ -138,6 +137,8 @@ impl RenderOnce for PromptInput {
                 })
         };
         v_flex()
+            // Keeps the buttons of two inputs in one window apart.
+            .id(("prompt-input", self.state.entity_id()))
             .w_full()
             .p_2()
             .gap_2()
@@ -151,11 +152,21 @@ impl RenderOnce for PromptInput {
             )
             .child(
                 h_flex()
+                    .items_end()
                     .gap_2()
                     .pl_3()
                     .text_sm()
-                    .children(self.children)
-                    .child(div().flex_1())
+                    .child(
+                        // Wraps, so that the send button always has room.
+                        h_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .min_h_6()
+                            .flex_wrap()
+                            .gap_x_2()
+                            .gap_y_1()
+                            .children(self.children),
+                    )
                     .child(button.primary().small()),
             )
     }

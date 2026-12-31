@@ -1,18 +1,19 @@
 ---
 title: PromptInput
-description: An entity-backed composer with auto-grow, Enter to send, Shift+Enter for newlines, and a stop state.
+description: An entity-backed composer with auto-grow, Enter to send, Shift+Enter for newlines, a stop state, and pickers for the model and effort.
 ---
 
 import LiveDemo from '../../../components/LiveDemo.astro';
 
 `PromptInput` is the one stateful component in `gpui-kit-ai`. You keep a `Entity<PromptInputState>`
-in your view, subscribe to `PromptInputEvent`, and pass extra controls (such as a model picker or
-attach button) as children beside the send/stop button.
+in your view, subscribe to `PromptInputEvent`, and pass extra controls (such as a
+[`PromptPicker`](#promptpicker) for the model or an attach button) as children beside the send/stop
+button.
 
 <LiveDemo
 	demo="prompt-input"
 	title="PromptInput component demo"
-	alt="PromptInput card with Ask anything placeholder, Demo model label, and send button"
+	alt="PromptInput card with Ask anything placeholder, Demo Large model picker, Medium effort picker, and send button"
 	height="260px"
 />
 
@@ -43,7 +44,41 @@ attach button) as children beside the send/stop button.
 | Method | Signature | Description |
 | --- | --- | --- |
 | `PromptInput::new` | `fn new(state: &Entity<PromptInputState>) -> Self` | Creates the element bound to `state`. |
-| `.child` / `.children` | `ParentElement` | Placed on the left side of the bottom toolbar, separated from the send/stop button by a `flex_1()` spacer. |
+| `.child` / `.children` | `ParentElement` | Placed on the left side of the bottom toolbar. They wrap when there is not enough room, so the send/stop button always shows. |
+
+### `PromptPicker`
+
+A small menu for a setting of the next prompt, such as the model or how much effort it should make.
+Like the display components, it is controlled: keep the selected id in your view and update it in
+`on_select`.
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `PromptPicker::new` | `fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self` | No options | Creates a picker. `label` names the setting. |
+| `.option` | `fn option(self, option: PromptPickerOption) -> Self` | — | Appends one option. |
+| `.options` | `fn options(self, options: impl IntoIterator<Item = PromptPickerOption>) -> Self` | Empty | Appends multiple options. |
+| `.selected` | `fn selected(self, id: impl Into<SharedString>) -> Self` | `None` | Sets the id of the option in use. Without a matching option, the picker shows its label. |
+| `.on_select` | `fn on_select(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the `id` of the picked `PromptPickerOption`. |
+
+`PromptPickerOption::new(id, label)` creates an option.
+
+```rust
+PromptInput::new(&self.prompt)
+    .child(
+        PromptPicker::new("model", "Model")
+            .options([
+                PromptPickerOption::new("large", "Demo Large"),
+                PromptPickerOption::new("small", "Demo Small"),
+            ])
+            .selected(self.model.clone())
+            .on_select(cx.listener(|this, id: &SharedString, _, cx| {
+                this.model = id.clone();
+                cx.notify();
+            })),
+    )
+    // Not every model lets the user choose the effort.
+    .when(self.model == "large", |this| this.child(self.effort_picker(cx)))
+```
 
 ## Behavior notes
 
@@ -57,6 +92,9 @@ attach button) as children beside the send/stop button.
   - Clicking Stop emits `PromptInputEvent::Stop`—it does **not** call `set_running(false, cx)`
     automatically. Call `set_running(false, cx)` in your subscriber once you have requested or
     completed cancellation.
+- **Picking a model or effort:** `PromptInputEvent::Submit` only carries the text. Read the selected
+  model and effort from your view when you handle it. Users can change them while the agent runs, so
+  copy them into the turn when it starts.
 - **Customizing the textarea:** Use `state.read(cx).textarea()` to focus the field or call
   `set_placeholder(...)` on the underlying `TextareaState`.
 
