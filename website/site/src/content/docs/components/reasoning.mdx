@@ -1,0 +1,60 @@
+---
+title: Reasoning
+description: Show the model's thinking under a collapsible header with shimmer while streaming and natural duration phrasing.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`Reasoning` displays the model's thinking under a header that says either `"Thinking…"` (while
+streaming) or how long it took once done. It is a controlled `IntoElement` component and implements
+`ParentElement` so you can pass plain text or rich GPUI Kit elements such as `TextView` as
+children.
+
+<LiveDemo
+	demo="reasoning"
+	title="Reasoning component demo"
+	alt="Reasoning component showing a streaming Thinking shimmer row and a collapsible finished Thought for 4 seconds row"
+	height="240px"
+/>
+
+## API
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `Reasoning::new` | `fn new(id: impl Into<ElementId>) -> Self` | Closed, finished | Creates a closed, non-streaming block with no duration. |
+| `.streaming` | `fn streaming(self, streaming: bool) -> Self` | `false` | Renders `"Thinking…"` using GPUI Kit's `ShimmerText`. |
+| `.duration` | `fn duration(self, duration: Duration) -> Self` | `None` | Sets how long the model thought, formatted once finished. |
+| `.open` | `fn open(self, open: bool) -> Self` | `false` | Controls whether the children are expanded. |
+| `.on_toggle` | `fn on_toggle(self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the next open state (`true` to open, `false` to close). |
+| `.child` / `.children` | `ParentElement` | Empty | Content revealed when expanded. |
+
+## Header phrasing
+
+`Reasoning` formats its header label for both display and accessibility (`accessibility_label`):
+
+| State | Rendered label |
+| --- | --- |
+| `streaming(true)` | `"Thinking…"` (shimmer animation) |
+| `duration(None)` | `"Thought"` |
+| `0` seconds | `"Thought for less than a second"` |
+| `1` second | `"Thought for 1 second"` |
+| `2..=59` seconds | `"Thought for {seconds} seconds"` |
+| `>= 60` seconds | `"Thought for {minutes}m {seconds}s"` |
+
+The duration is truncated via `Duration::as_secs()`, so `125` seconds renders as
+`"Thought for 2m 5s"`.
+
+## Behavior notes
+
+- **No children, no toggle:** When no children are attached, the chevron is omitted,
+  `aria_expanded` is not set, and `on_toggle` is not invoked—while the 16px chevron slot stays
+  reserved so headers remain vertically aligned with sibling blocks.
+- **Muted styling:** Both the wrapper and header apply `cx.theme().muted_foreground` explicitly
+  (GPUI Kit buttons otherwise override text color).
+- **Controlled collapse:** Typically you keep `open` as `true` or auto-collapse to `false` once
+  streaming ends; `Reasoning` never flips `open` on its own.
+
+## When to use
+
+Use `Reasoning` for chain-of-thought or scratchpad text that is secondary to the final answer and
+should collapse out of the way once the model finishes thinking.

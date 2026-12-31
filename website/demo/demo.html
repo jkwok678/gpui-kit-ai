@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gpui-kit-ai demo</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Let vertical touch-swipes scroll the embedding page on embedded previews. */
+      html.embed-scroll canvas {
+        touch-action: pan-y !important;
+      }
+    </style>
+  </head>
+  <body data-pagefind-ignore>
+    <script type="module">
+      const params = new URLSearchParams(location.search);
+      const demo = params.get("demo") || "playground";
+      const allowInternalScroll = params.get("scroll") === "internal";
+
+      function applyHostSurface(dark) {
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        document.documentElement.style.background = dark ? "#0a0a0a" : "#ffffff";
+        document.body.style.background = dark ? "#0a0a0a" : "#ffffff";
+      }
+
+      const initialDark = params.get("theme") !== "light";
+      applyHostSurface(initialDark);
+
+      if (!allowInternalScroll) {
+        document.documentElement.classList.add("embed-scroll");
+        window.addEventListener(
+          "wheel",
+          (event) => event.stopImmediatePropagation(),
+          { capture: true, passive: true },
+        );
+      }
+
+      let wasmSetTheme = null;
+      const updateTheme = (dark) => {
+        const nextDark = Boolean(dark);
+        applyHostSurface(nextDark);
+        if (wasmSetTheme) {
+          wasmSetTheme(nextDark);
+        }
+      };
+
+      window.__gpuiSetTheme = updateTheme;
+
+      window.addEventListener("message", (event) => {
+        if (event.data && typeof event.data === "object" && event.data.type === "gpui-theme") {
+          updateTheme(event.data.dark);
+        }
+      });
+
+      let readyNotified = false;
+      let errorNotified = false;
+      const originalConsoleError = console.error.bind(console);
+
+      function notifyReady() {
+        if (readyNotified) return;
+        readyNotified = true;
+        console.error = originalConsoleError;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            window.parent?.postMessage({ type: "gpui-ready", demo }, "*");
+          });
+        });
+      }
+
+      function notifyError(message) {
+        if (readyNotified || errorNotified) return;
+        errorNotified = true;
+        console.error = originalConsoleError;
+        window.parent?.postMessage({ type: "gpui-error", demo, message }, "*");
+      }
+
+      async function hasGraphicsBackend() {
+        if (navigator.gpu) {
+          try {
+            if (await navigator.gpu.requestAdapter()) return true;
+          } catch {}
+        }
+        try {
+          const probe = document.createElement("canvas");
+          const gl = probe.getContext("webgl2");
+          if (gl) {
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+            return true;
+          }
+        } catch {}
+        return false;
+      }
+
+      window.__gpuiOnReady = notifyReady;
+
+      if (!(await hasGraphicsBackend())) {
+        notifyError("No WebGPU or WebGL2 graphics backend available.");
+      } else {
+        try {
+          const mod = await import("./gpui_kit_ai_demo.js");
+          await mod.default();
+          wasmSetTheme = mod.set_theme;
+          const graphicsInitError = "Failed to initialize browser graphics";
+          console.error = (...args) => {
+            originalConsoleError(...args);
+            if (readyNotified || errorNotified) return;
+            const text = args
+              .map((arg) => (arg instanceof Error ? arg.message : String(arg)))
+              .join(" ");
+            const idx = text.indexOf(graphicsInitError);
+            if (idx !== -1) {
+              notifyError(text.slice(idx));
+            }
+          };
+          mod.run(demo, initialDark);
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          originalConsoleError("[gpui-kit-ai-demo]", err);
+          notifyError(message);
+        }
+      }
+    </script>
+  </body>
+</html>

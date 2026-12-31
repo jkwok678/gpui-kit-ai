@@ -1,0 +1,291 @@
+---
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import DemoFrame from './DemoFrame.astro';
+import { DEMOS, loadDemoSnippet, normalizeBaseUrl, type DemoId } from '../lib/demo-code';
+
+interface Props {
+	demo: DemoId;
+	title: string;
+	alt: string;
+	height?: string;
+	showCode?: boolean;
+	allowInternalScroll?: boolean;
+}
+
+const {
+	demo,
+	title,
+	alt,
+	height = DEMOS[demo].defaultHeight,
+	showCode = true,
+	allowInternalScroll = false,
+} = Astro.props;
+
+const base = normalizeBaseUrl(import.meta.env.BASE_URL);
+const frameProps = {
+	demo,
+	title,
+	alt,
+	height,
+	lightShot: `${base}shots/${demo}-light.png`,
+	darkShot: `${base}shots/${demo}-dark.png`,
+	demoBaseSrc: `${base}demo/demo.html?demo=${encodeURIComponent(demo)}`,
+	allowInternalScroll,
+};
+const snippet = showCode ? loadDemoSnippet(demo) : null;
+---
+
+<figure class="live-demo" data-live-demo-wrapper>
+	{showCode && snippet ? (
+		<Tabs>
+			<TabItem label="Preview">
+				<DemoFrame {...frameProps} />
+			</TabItem>
+			<TabItem label="Code">
+				<Code code={snippet.code} lang="rust" title={snippet.title} />
+			</TabItem>
+		</Tabs>
+	) : (
+		<DemoFrame {...frameProps} />
+	)}
+	<figcaption class="sr-only">{title}: {alt}</figcaption>
+</figure>
+
+<script>
+	interface DemoState {
+		iframe: HTMLIFrameElement | null;
+		slowTimerId: number | null;
+		timeoutId: number | null;
+		optInOrigin: boolean;
+	}
+
+	const SLOW_HINT_MS = 8_000;
+	const LOAD_TIMEOUT_MS = 60_000;
+	const stateMap = new WeakMap<HTMLElement, DemoState>();
+	let activeFrame: HTMLElement | null = null;
+	let initialized = false;
+
+	function getIsDark(): boolean {
+		return document.documentElement.getAttribute('data-theme') !== 'light';
+	}
+
+	function shouldRequireOptIn(): boolean {
+		const isNarrow = window.matchMedia('(max-width: 767px)').matches;
+		const reducedDataQuery = window.matchMedia('(prefers-reduced-data: reduce)').matches;
+		const navConnection = (
+			navigator as Navigator & { connection?: { saveData?: boolean } }
+		).connection;
+		return isNarrow || reducedDataQuery || Boolean(navConnection?.saveData);
+	}
+
+	function getState(frame: HTMLElement): DemoState {
+		let state = stateMap.get(frame);
+		if (!state) {
+			state = { iframe: null, slowTimerId: null, timeoutId: null, optInOrigin: false };
+			stateMap.set(frame, state);
+		}
+		return state;
+	}
+
+	function clearTimers(state: DemoState) {
+		if (state.slowTimerId !== null) {
+			window.clearTimeout(state.slowTimerId);
+			state.slowTimerId = null;
+		}
+		if (state.timeoutId !== null) {
+			window.clearTimeout(state.timeoutId);
+			state.timeoutId = null;
+		}
+	}
+
+	function setFrameStatus(
+		frame: HTMLElement,
+		status: 'static' | 'loading' | 'ready' | 'error',
+		options?: { statusText?: string; errorMessage?: string }
+	) {
+		frame.dataset.state = status;
+		const label = frame.querySelector<HTMLElement>('[data-status-label]');
+		if (label) {
+			if (options?.statusText) label.textContent = options.statusText;
+			else if (status === 'loading') label.textContent = 'Loading demo (~4.5 MB)…';
+			else if (status === 'ready') label.textContent = 'Live GPUI (WASM)';
+			else label.textContent = 'Static preview';
+		}
+
+		const closeBtn = frame.querySelector<HTMLButtonElement>('[data-close-demo]');
+		if (closeBtn) {
+			const state = getState(frame);
+			closeBtn.hidden = !(state.optInOrigin && (status === 'loading' || status === 'ready'));
+		}
+
+		const errorEl = frame.parentElement?.querySelector<HTMLElement>('[data-demo-error]');
+		if (errorEl) {
+			if (status === 'error' && options?.errorMessage) {
+				errorEl.textContent = options.errorMessage;
+				errorEl.hidden = false;
+			} else {
+				errorEl.hidden = true;
+			}
+		}
+	}
+
+	function teardownFrame(
+		frame: HTMLElement,
+		nextStatus: 'static' | 'error',
+		options?: { errorMessage?: string; restoreOptIn?: boolean }
+	) {
+		const state = getState(frame);
+		clearTimers(state);
+		if (state.iframe) {
+			state.iframe.remove();
+			state.iframe = null;
+		}
+		if (activeFrame === frame) {
+			activeFrame = null;
+		}
+		if (options?.restoreOptIn) {
+			frame.dataset.needsOptIn = 'true';
+		}
+		setFrameStatus(frame, nextStatus, { errorMessage: options?.errorMessage });
+	}
+
+	function activateFrame(frame: HTMLElement) {
+		const state = getState(frame);
+		if (state.iframe) return;
+
+		if (activeFrame && activeFrame !== frame) {
+			const prevState = getState(activeFrame);
+			teardownFrame(activeFrame, 'static', { restoreOptIn: prevState.optInOrigin });
+		}
+
+		const baseSrc = frame.dataset.demoBaseSrc;
+		if (!baseSrc) return;
+
+		const internalScroll = frame.dataset.internalScroll === 'true';
+		const useInternalScroll =
+			internalScroll && !state.optInOrigin && !window.matchMedia('(pointer: coarse)').matches;
+		const theme = getIsDark() ? 'dark' : 'light';
+		const src = `${baseSrc}&theme=${theme}${useInternalScroll ? '&scroll=internal' : ''}`;
+
+		const iframe = document.createElement('iframe');
+		iframe.className = 'live-demo-iframe';
+		iframe.src = src;
+		iframe.title = frame.dataset.demoTitle || 'GPUI interactive demo';
+		iframe.loading = 'eager';
+		iframe.setAttribute('allow', 'clipboard-read; clipboard-write');
+
+		state.iframe = iframe;
+		activeFrame = frame;
+		setFrameStatus(frame, 'loading');
+		const stage = frame.querySelector<HTMLElement>('[data-live-demo-stage]') ?? frame;
+		stage.appendChild(iframe);
+
+		state.slowTimerId = window.setTimeout(() => {
+			if (frame.dataset.state === 'loading') {
+				setFrameStatus(frame, 'loading', {
+					statusText: 'Still downloading (~4.5 MB)…',
+				});
+			}
+		}, SLOW_HINT_MS);
+
+		state.timeoutId = window.setTimeout(() => {
+			if (frame.dataset.state !== 'ready') {
+				teardownFrame(frame, 'error', {
+					errorMessage: 'Demo timed out while loading. Showing static preview.',
+					restoreOptIn: true,
+				});
+			}
+		}, LOAD_TIMEOUT_MS);
+	}
+
+	function syncThemeToActiveFrame() {
+		if (!activeFrame) return;
+		const state = getState(activeFrame);
+		if (!state.iframe?.contentWindow) return;
+		state.iframe.contentWindow.postMessage({ type: 'gpui-theme', dark: getIsDark() }, '*');
+	}
+
+	function setupGlobalListeners() {
+		if (initialized) return;
+		initialized = true;
+
+		window.addEventListener('message', (event) => {
+			const data = event.data;
+			if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
+			if (!activeFrame) return;
+
+			const state = getState(activeFrame);
+			if (!state.iframe || event.source !== state.iframe.contentWindow) return;
+			if (data.demo !== activeFrame.dataset.demo) return;
+
+			if (data.type === 'gpui-ready') {
+				clearTimers(state);
+				setFrameStatus(activeFrame, 'ready');
+				syncThemeToActiveFrame();
+			} else if (data.type === 'gpui-error') {
+				teardownFrame(activeFrame, 'error', {
+					errorMessage:
+						'Interactive demo requires WebGPU or WebGL2. Showing static preview.',
+				});
+			}
+		});
+
+		new MutationObserver((mutations) => {
+			if (mutations.some((m) => m.attributeName === 'data-theme')) {
+				syncThemeToActiveFrame();
+			}
+		}).observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['data-theme'],
+		});
+	}
+
+	function initLiveDemos() {
+		setupGlobalListeners();
+		const needsOptIn = shouldRequireOptIn();
+		const frames = Array.from(document.querySelectorAll<HTMLElement>('[data-live-demo]'));
+		if (frames.length === 0) return;
+
+		const observer =
+			!needsOptIn && 'IntersectionObserver' in window
+				? new IntersectionObserver(
+						(entries) => {
+							for (const entry of entries) {
+								if (!entry.isIntersecting) continue;
+								const frame = entry.target as HTMLElement;
+								if (frame.dataset.state === 'error') continue;
+								activateFrame(frame);
+							}
+						},
+						{ rootMargin: '200px 0px', threshold: 0.05 }
+					)
+				: null;
+
+		for (const frame of frames) {
+			if (frame.dataset.bound === 'true') continue;
+			frame.dataset.bound = 'true';
+			frame.dataset.needsOptIn = needsOptIn ? 'true' : 'false';
+			getState(frame).optInOrigin = needsOptIn;
+
+			frame.querySelectorAll<HTMLImageElement>('img.live-demo-shot').forEach((img) => {
+				if (img.complete && img.naturalWidth === 0) {
+					img.dataset.missing = 'true';
+				}
+			});
+
+			frame.querySelector<HTMLButtonElement>('[data-launch-demo]')?.addEventListener('click', () => {
+				frame.dataset.needsOptIn = 'false';
+				activateFrame(frame);
+			});
+
+			frame.querySelector<HTMLButtonElement>('[data-close-demo]')?.addEventListener('click', () => {
+				teardownFrame(frame, 'static', { restoreOptIn: true });
+			});
+
+			observer?.observe(frame);
+		}
+	}
+
+	initLiveDemos();
+	document.addEventListener('astro:page-load', initLiveDemos);
+</script>

@@ -1,0 +1,69 @@
+---
+title: Approval
+description: Ask the user before the agent performs an action, with clear button prominence and an immutable outcome state.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`Approval` pauses before the agent runs an action, shows exactly what will happen as its children
+(such as the command or diff), and offers a set of `ApprovalOption` buttons. Once `.chosen(...)` is
+set, the outcome text replaces the buttons.
+
+<LiveDemo
+	demo="approval"
+	title="Approval component demo"
+	alt="Approval card asking Run this command? with a shell code block and Allow, Always allow, and Reject buttons"
+	height="240px"
+/>
+
+## API
+
+### `Approval`
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `Approval::new` | `fn new(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self` | No options, pending | Creates an approval card without answers. |
+| `.option` | `fn option(self, option: ApprovalOption) -> Self` | — | Appends one answer button. |
+| `.options` | `fn options(self, options: impl IntoIterator<Item = ApprovalOption>) -> Self` | Empty | Appends multiple answer buttons. |
+| `.chosen` | `fn chosen(self, outcome: impl Into<SharedString>) -> Self` | `None` | Replaces the buttons with this outcome text (e.g. `"Allowed once"` or `"Cancelled"`). |
+| `.on_choose` | `fn on_choose(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the `id` of the chosen `ApprovalOption`. |
+| `.child` / `.children` | `ParentElement` | Empty | Context showing exactly what the user is approving (command, diff, URL, etc.). |
+
+### `ApprovalOption`
+
+```rust
+ApprovalOption::new(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    kind: ApprovalKind,
+) -> Self
+```
+
+`id` is passed to `Approval::on_choose` when that button is clicked.
+
+### `ApprovalKind`
+
+`ApprovalKind` is `#[non_exhaustive]` and controls button prominence:
+
+| Variant | Button style | Meaning |
+| --- | --- | --- |
+| `ApprovalKind::AllowOnce` | `.primary()` | Allows this single action. |
+| `ApprovalKind::AllowAlways` | `.outline()` | Allows this and similar actions from now on. |
+| `ApprovalKind::Reject` | `.outline()` | Rejects the action. |
+
+## Behavior notes
+
+- **`AllowAlways` is never primary:** Only `ApprovalKind::AllowOnce` receives the `.primary()`
+  button style. `AllowAlways` is intentionally `.outline()` because granting standing permission is
+  harder to undo than approving one action.
+- **Outcome replaces buttons:** Passing `.chosen("Allowed once")` hides every option button and
+  renders the outcome string in `theme.muted_foreground`, preventing duplicate answers.
+- **Show what will run:** Pass the exact command, file path, or diff as children so nobody is
+  asked to approve something they cannot inspect.
+- **Wrapping options:** Buttons render in a wrapping flex row (`gap_2`), each keyed by
+  `(id.clone(), option.id.clone())`, so many options or narrow panes wrap cleanly.
+
+## When to use
+
+Use `Approval` whenever an agent needs explicit confirmation before executing a command, editing
+sensitive files, or making an external request.

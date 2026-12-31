@@ -1,0 +1,58 @@
+---
+title: ToolCall
+description: Display a single tool invocation with its status icon, text label, and collapsible details.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`ToolCall` shows one tool call: what it does, its current `Status`, and optional collapsible
+details (arguments, output, or a diff). It is a controlled `IntoElement` component and implements
+`ParentElement`.
+
+<LiveDemo
+	demo="tool-call"
+	title="ToolCall component demo"
+	alt="Five ToolCall rows covering Completed, Running with an expanded diff, Failed, Pending, and a childless Cancelled row"
+	height="340px"
+/>
+
+## API
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `ToolCall::new` | `fn new(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self` | Closed, `Status::Pending` | Creates a closed, pending tool call. |
+| `.status` | `fn status(self, status: Status) -> Self` | `Status::Pending` | Sets the status icon, color, and text label. |
+| `.open` | `fn open(self, open: bool) -> Self` | `false` | Controls whether the details are visible. |
+| `.on_toggle` | `fn on_toggle(self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the next open state (`true` to open, `false` to close). |
+| `.child` / `.children` | `ParentElement` | Empty | Arguments, results, plain text, or a `TextView` diff. |
+
+## Shared `Status` enum
+
+`ToolCall` and `PlanStep` share `gpui_kit_ai::Status` (marked `#[non_exhaustive]`):
+
+| Variant | `label()` | Icon | Color |
+| --- | --- | --- | --- |
+| `Status::Pending` (default) | `"Pending"` | `IconName::Ellipsis` | `theme.muted_foreground` |
+| `Status::Running` | `"Running"` | `Spinner` | `theme.muted_foreground` |
+| `Status::Completed` | `"Completed"` | `IconName::CircleCheck` | `theme.success` |
+| `Status::Failed` | `"Failed"` | `IconName::CircleX` | `theme.danger` |
+| `Status::Cancelled` | `"Cancelled"` | `IconName::Ban` | `theme.muted_foreground` |
+
+The status label text is rendered next to the icon in `text_xs` and `muted_foreground`, and the
+header button's `accessibility_label` announces `"{title}, {status}"` so users do not have to rely
+on icons or color alone.
+
+## Behavior notes
+
+- **Childless chevron alignment:** When a `ToolCall` has no children (for example, a cancelled call
+  that never produced output), there is nothing to open—so the chevron icon, `aria_expanded`, and
+  click handler are omitted. The 16px chevron slot stays reserved so titles still align vertically
+  with sibling tool calls that do have details.
+- **Controlled expansion:** Keep open state in your parent view (for example a
+  `HashSet<&'static str>` or `HashSet<String>` keyed by tool call ID) and update it in `on_toggle`.
+
+## When to use
+
+Use `ToolCall` for each discrete action an agent takes—reading files, running shell commands,
+editing code, or searching—especially when you want a compact row that expands into a full diff or
+command log.

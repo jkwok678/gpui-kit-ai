@@ -1,0 +1,75 @@
+---
+import type { DemoId } from '../lib/demo-code';
+
+interface Props {
+	demo: DemoId;
+	title: string;
+	alt: string;
+	height: string;
+	lightShot: string;
+	darkShot: string;
+	demoBaseSrc: string;
+	allowInternalScroll: boolean;
+}
+
+const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, allowInternalScroll } =
+	Astro.props;
+---
+
+<div
+	class="live-demo-frame"
+	style={`--live-demo-height: ${height};`}
+	data-live-demo
+	data-demo={demo}
+	data-demo-title={title}
+	data-demo-base-src={demoBaseSrc}
+	data-internal-scroll={allowInternalScroll ? 'true' : 'false'}
+	data-state="static"
+	data-needs-opt-in="false"
+>
+	<div class="live-demo-chrome">
+		<span class="live-demo-chrome-title">{title}</span>
+		<div class="live-demo-chrome-actions">
+			<button type="button" class="live-demo-close" data-close-demo hidden>
+				Close demo
+			</button>
+			<div class="live-demo-status" aria-hidden="true">
+				<span class="live-demo-dot"></span>
+				<span data-status-label>Static preview</span>
+			</div>
+		</div>
+	</div>
+	<div class="live-demo-stage" data-live-demo-stage>
+		<div class="live-demo-backdrop">
+			<img
+				class="live-demo-shot live-demo-shot--light"
+				src={lightShot}
+				alt={alt}
+				loading="eager"
+				decoding="async"
+				onerror="this.dataset.missing='true'"
+			/>
+			<img
+				class="live-demo-shot live-demo-shot--dark"
+				src={darkShot}
+				alt={alt}
+				loading="eager"
+				decoding="async"
+				onerror="this.dataset.missing='true'"
+			/>
+			<span class="live-demo-placeholder">Static preview image not built yet.</span>
+		</div>
+
+		<div class="live-demo-launch-wrap">
+			<button
+				type="button"
+				class="live-demo-launch"
+				data-launch-demo
+				aria-label={`Launch live ${title} demo (~4.5 MB)`}
+			>
+				Launch live demo (~4.5 MB)
+			</button>
+		</div>
+	</div>
+</div>
+<p class="live-demo-error" data-demo-error role="status" aria-live="polite" hidden></p>

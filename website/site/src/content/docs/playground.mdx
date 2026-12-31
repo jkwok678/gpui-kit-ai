@@ -1,0 +1,27 @@
+---
+title: Playground
+description: Try all five gpui-kit-ai components live in your browser via GPUI compiled to WebAssembly.
+---
+
+import LiveDemo from '../../components/LiveDemo.astro';
+
+Every component in `gpui-kit-ai` running live inside GPUI compiled to WebAssembly (WebGPU with
+WebGL2 fallback). Toggle the site's light/dark theme switcher in the header to test live theme
+updates inside the canvas.
+
+<LiveDemo
+	demo="playground"
+	title="gpui-kit-ai full playground"
+	alt="Full interactive gallery with Reasoning, ToolCall, Approval, Plan, and PromptInput components"
+	height="760px"
+	showCode={true}
+	allowInternalScroll={true}
+/>
+
+## Things to try
+
+- **Reasoning:** Expand and collapse the reasoning block (`"Thought for 3 seconds"`) to inspect the model's thought process.
+- **Tool calls:** Open and close `Read src/main.rs` and `Edit src/main.rs` (including the inline diff).
+- **Approval:** Pick **Allow**, **Always allow**, or **Reject** for `rm -rf target/tmp` to see the chosen outcome replace the buttons.
+- **Plan:** Watch the progress counter as steps move—only `Status::Completed` steps count toward `done`.
+- **Prompt input:** Type a prompt and press `Enter` to send (or `Shift+Enter` for a newline). Click the square stop button to return from the running state.

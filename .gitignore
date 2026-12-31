@@ -1,2 +1,8 @@
 /target
 .DS_Store
+/website/.tools
+/website/demo/target
+/website/site/node_modules
+/website/site/dist
+/website/site/.astro
+/website/site/public/demo

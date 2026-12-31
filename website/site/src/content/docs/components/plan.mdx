@@ -1,0 +1,52 @@
+---
+title: Plan
+description: Show the steps an agent intends to take, each step's status, and a progress count of completed work.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`Plan` renders a titled checklist of `PlanStep` items alongside a progress counter (`"1 of 4 done"`).
+Unlike the other display components, `Plan` takes steps through `.step(...)` and `.steps(...)`
+rather than `ParentElement::child`.
+
+<LiveDemo
+	demo="plan"
+	title="Plan component demo"
+	alt="Plan card titled Add a greeting showing 1 of 4 done with Completed, Running, Pending, and struck-through Cancelled steps"
+	height="240px"
+/>
+
+## API
+
+### `Plan`
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `Plan::new` | `fn new(title: impl Into<SharedString>) -> Self` | No steps | Creates a plan without steps. |
+| `.step` | `fn step(self, step: PlanStep) -> Self` | — | Appends one step. |
+| `.steps` | `fn steps(self, steps: impl IntoIterator<Item = PlanStep>) -> Self` | Empty | Appends multiple steps. |
+
+### `PlanStep`
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `PlanStep::new` | `fn new(text: impl Into<SharedString>) -> Self` | `Status::Pending` | Creates a pending step. |
+| `.status` | `fn status(self, status: Status) -> Self` | `Status::Pending` | Sets the step's status icon and text styling. |
+
+## Behavior notes
+
+- **Progress counts only `Status::Completed`:** `"{done} of {total} done"` excludes `Pending`,
+  `Running`, `Failed`, and `Cancelled` steps. For example, a plan with one `Completed`, one
+  `Failed`, one `Cancelled`, and one `Pending` step displays `"1 of 4 done"`.
+- **Finished step styling:** Both `Status::Completed` and `Status::Cancelled` steps use
+  `theme.muted_foreground`. `Status::Cancelled` steps also render with strikethrough
+  (`line_through()`).
+- **Multi-line alignment:** Step icons sit inside a fixed-height, non-shrinking `h_5().flex_shrink_0()`
+  slot so icons stay aligned with the first line when step text wraps.
+- **Read-only display:** `Plan` has no click or toggle callbacks; update your step list as the
+  agent progresses and re-render.
+
+## When to use
+
+Use `Plan` for multi-step tasks where users benefit from seeing both what remains and what already
+finished, failed, or was cancelled.

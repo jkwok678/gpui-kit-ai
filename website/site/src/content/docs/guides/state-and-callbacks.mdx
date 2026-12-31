@@ -1,0 +1,119 @@
+---
+title: State and Callbacks
+description: How controlled IntoElement components compare with entity-backed PromptInputState, and how to wire listeners and subscriptions.
+---
+
+Four of the five components in `gpui-kit-ai` are pure, controlled `IntoElement` values:
+
+| Component | Ownership model | Callback / event mechanism |
+| --- | --- | --- |
+| `Reasoning` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
+| `ToolCall` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
+| `Approval` | Controlled `IntoElement` | `.on_choose(Fn(&SharedString, &mut Window, &mut App))` |
+| `Plan` | Controlled `IntoElement` | None (read-only display) |
+| `PromptInput` | Entity-backed (`Entity<PromptInputState>`) | `cx.subscribe` on `PromptInputEvent` |
+
+Controlled components hold no hidden UI state. Every render passes the current values you want on
+screen (`open`, `status`, `chosen`, `steps`), and callbacks tell your view what the user asked to
+do.
+
+## Handling `on_toggle` with `cx.listener`
+
+Track expanded IDs in your view (for example a `HashSet<&'static str>` or `HashSet<String>`), then
+pass `cx.listener(...)` to `Reasoning::on_toggle` or `ToolCall::on_toggle`:
+
+```rust
+use std::collections::HashSet;
+use gpui_kit::{Context, Window};
+use gpui_kit_ai::{Status, ToolCall};
+
+fn set_open(&mut self, id: &'static str, open: bool, cx: &mut Context<Self>) {
+    if open {
+        self.open.insert(id);
+    } else {
+        self.open.remove(id);
+    }
+    cx.notify();
+}
+
+fn tool_call(
+    &self,
+    id: &'static str,
+    title: &'static str,
+    status: Status,
+    cx: &mut Context<Self>,
+) -> ToolCall {
+    ToolCall::new(id, title)
+        .status(status)
+        .open(self.open.contains(id))
+        .on_toggle(cx.listener(move |this, open, _, cx| this.set_open(id, *open, cx)))
+}
+```
+
+The callback receives `&true` when the user wants to open the disclosure and `&false` when they
+want to close it. If a `Reasoning` or `ToolCall` has no children, `on_toggle` is never called.
+
+## Handling `Approval::on_choose`
+
+`Approval::on_choose` receives the `id` from whichever `ApprovalOption` the user clicked. Store
+that outcome in your view and pass it back via `.chosen(...)`:
+
+```rust
+use gpui_kit::{SharedString, prelude::FluentBuilder as _};
+use gpui_kit_ai::{Approval, ApprovalKind, ApprovalOption};
+
+Approval::new("approval", "Run this command?")
+    .child("rm -rf build/")
+    .options([
+        ApprovalOption::new("Allowed once", "Allow", ApprovalKind::AllowOnce),
+        ApprovalOption::new("Always allowed", "Always allow", ApprovalKind::AllowAlways),
+        ApprovalOption::new("Rejected", "Reject", ApprovalKind::Reject),
+    ])
+    .when_some(self.approved.clone(), |this, answer| this.chosen(answer))
+    .on_choose(cx.listener(|this, id: &SharedString, _, cx| {
+        this.approved = Some(id.clone());
+        cx.notify();
+    }))
+```
+
+In your own agent, `id` is normally a machine identifier like `"allow_once"` or `"reject"` that
+you map both to an agent decision and to the display label passed to `.chosen(...)`.
+
+## Subscribing to `PromptInputEvent`
+
+`PromptInputState` lives inside a GPUI `Entity` so the underlying `TextareaState` keeps focus,
+selection, and draft text across renders. Keep the returned `Subscription` alive on your view
+struct (prefixing with `_subscription` is standard):
+
+```rust
+let prompt = cx.new(|cx| PromptInputState::new(window, cx));
+let _subscription = cx.subscribe(&prompt, |this, prompt, event, cx| {
+    match event {
+        PromptInputEvent::Submit(text) => {
+            this.last_prompt = Some(text.clone());
+            prompt.update(cx, |state, cx| state.set_running(true, cx));
+        }
+        PromptInputEvent::Stop => {
+            this.cancel_current_run();
+            prompt.update(cx, |state, cx| state.set_running(false, cx));
+        }
+        _ => {}
+    }
+    cx.notify();
+});
+```
+
+Remember that `Submit(text)` has already trimmed `text` and cleared the textarea, while `Stop`
+leaves `is_running()` unchanged until your code calls `set_running(false, cx)`.
+
+## Shared `Status` enum
+
+Both `ToolCall` and `PlanStep` use `gpui_kit_ai::Status`:
+
+- `Status::Pending` (default)
+- `Status::Running`
+- `Status::Completed`
+- `Status::Failed`
+- `Status::Cancelled`
+
+Because `Status` is `#[non_exhaustive]`, include a wildcard arm when matching outside this crate.

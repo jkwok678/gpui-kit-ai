@@ -13,9 +13,20 @@ jobs in [`ci.yml`](../.github/workflows/ci.yml).
 If publishing fails, rerun the failed job. A published version cannot be
 replaced: yank it with `cargo yank` and release a fix.
 
+## Documentation site
+
+[`pages.yml`](../.github/workflows/pages.yml) builds the Astro site and live
+WASM demos and deploys them to GitHub Pages:
+
+- Every crate release triggers `pages.yml` automatically after `release`
+  succeeds.
+- For docs-only fixes (or the initial launch before the next release), run the
+  **Pages** workflow manually via `workflow_dispatch`.
+
 ## One-time setup
 
 - In the repository's Actions settings, allow GitHub Actions to create pull requests.
+- In the repository's Pages settings, set the build and deployment source to **GitHub Actions**.
 - Publish the first version with `cargo publish`. crates.io only accepts trusted
   publishing for crates that already exist.
 - In the crate's settings on crates.io, add a trusted publisher for the
