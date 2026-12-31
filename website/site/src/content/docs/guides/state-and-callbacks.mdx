@@ -11,6 +11,7 @@ Every component in `gpui-kit-ai` except `PromptInput` is a controlled `IntoEleme
 | `ToolCall` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
 | `ToolCallGroup` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
 | `TerminalOutput` | Controlled `IntoElement` | None (it keeps its own scroll position) |
+| `ChangedFiles` | Controlled `IntoElement` | `.on_toggle`, `.on_keep`, `.on_undo`, each `(Fn(&SharedString, &mut Window, &mut App))`; `.on_keep_all`, `.on_undo_all`, each `(Fn(&ClickEvent, &mut Window, &mut App))` |
 | `Approval` | Controlled `IntoElement` | `.on_choose(Fn(&SharedString, &mut Window, &mut App))` |
 | `Plan` | Controlled `IntoElement` | None (read-only display) |
 | `PromptPicker` | Controlled `IntoElement` | `.on_select(Fn(&SharedString, &mut Window, &mut App))` |

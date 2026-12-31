@@ -73,6 +73,7 @@ impl RenderOnce for ToolCall {
             label: format!("{}, {status}", self.title).into(),
             announcement: self.status.outcome(&self.title),
             header: header(self.title, self.status, status.into(), cx),
+            actions: None,
             open: self.open,
             on_toggle: self.on_toggle,
             content: self.children,

@@ -1,6 +1,7 @@
 use gpui_kit::{AnyView, App, Window};
 
 mod approval;
+mod changed_files;
 mod context_usage;
 mod message_queue;
 mod plan;
@@ -17,6 +18,7 @@ pub fn build(demo: &str, window: &mut Window, cx: &mut App) -> AnyView {
         "tool-call" => tool_call::build(window, cx),
         "tool-call-group" => tool_call_group::build(window, cx),
         "terminal-output" => terminal_output::build(window, cx),
+        "changed-files" => changed_files::build(window, cx),
         "approval" => approval::build(window, cx),
         "plan" => plan::build(window, cx),
         "prompt-input" => prompt_input::build(window, cx),

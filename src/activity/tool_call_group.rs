@@ -169,6 +169,7 @@ impl RenderOnce for ToolCallGroup {
             label,
             announcement,
             header: header(title, status, summary, cx),
+            actions: None,
             open: self.open,
             on_toggle: self.on_toggle,
             content,
