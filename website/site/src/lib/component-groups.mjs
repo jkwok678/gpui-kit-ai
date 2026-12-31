@@ -48,6 +48,11 @@ export const COMPONENT_GROUPS = [
 				page: 'run-error',
 				description: 'Why the agent had to stop, with the original error and a way to try again.',
 			},
+			{
+				name: 'Checkpoint',
+				page: 'checkpoint',
+				description: 'A point in the conversation that the user can go back to.',
+			},
 		],
 	},
 	{

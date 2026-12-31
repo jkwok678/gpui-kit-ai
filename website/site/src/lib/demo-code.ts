@@ -43,6 +43,11 @@ export const DEMOS = {
 		defaultHeight: '370px',
 		displayPath: 'website/demo/src/demos/run_error.rs',
 	},
+	checkpoint: {
+		file: 'checkpoint.rs',
+		defaultHeight: '330px',
+		displayPath: 'website/demo/src/demos/checkpoint.rs',
+	},
 	plan: {
 		file: 'plan.rs',
 		defaultHeight: '240px',

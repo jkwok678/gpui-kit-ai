@@ -16,6 +16,7 @@ const DEMOS = [
   ['changed-files', 720, 360],
   ['approval', 720, 240],
   ['run-error', 720, 370],
+  ['checkpoint', 720, 330],
   ['plan', 720, 240],
   ['prompt-input', 720, 260],
   ['message-queue', 720, 280],

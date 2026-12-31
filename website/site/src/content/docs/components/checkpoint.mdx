@@ -1,0 +1,47 @@
+---
+title: Checkpoint
+description: Mark a point in the conversation that the user can go back to.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`Checkpoint` is a line between two messages with a button to go back to that point.
+
+<LiveDemo
+	demo="checkpoint"
+	title="Checkpoint component demo"
+	alt="Three prompts and answers, each below a line that names the checkpoint, says how many files changed since, and has a Restore button"
+	height="330px"
+/>
+
+## API
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `Checkpoint::new` | `fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self` | No button | Creates a checkpoint. `label` names the point. |
+| `.detail` | `fn detail(self, detail: impl Into<SharedString>) -> Self` | `None` | Adds what going back would undo, such as "3 files". |
+| `.restored` | `fn restored(self, restored: bool) -> Self` | `false` | Shows "Restored" instead of the button. |
+| `.on_restore` | `fn on_restore(self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self` | `None` | Called when the user wants to go back to this point. |
+
+## Going back
+
+The component only marks the point. Your app saves what it needs to go back, such as a Git commit
+for the files and the number of messages for the conversation, and restores it in `on_restore`.
+
+Restoring takes effect without a question first, so let users change their mind. A good way is to
+dim what comes after the checkpoint, and to delete it only when the user sends the next prompt.
+Save the newest state as well before you go back, or it is lost.
+
+## Behavior notes
+
+- **While the agent works:** Leave out `on_restore`, or stop the agent first. Otherwise it keeps
+  changing files that you are restoring.
+- **Long labels:** They are cut off, so the detail and the button always show.
+- **Assistive technology:** The button is named after the checkpoint, for example "Restore After the
+  tests". Going back is read out.
+
+## When to use
+
+Use `Checkpoint` to go back to an earlier point with everything that came after it. To undo the
+changes to single files, use [`ChangedFiles`](../changed-files/). For a line without a button, such
+as a date, GPUI Kit's `Marker` is enough.
