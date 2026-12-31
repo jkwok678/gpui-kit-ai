@@ -1,5 +1,5 @@
 use gpui_kit::{
-    App, Hsla, IntoElement, Styled as _,
+    App, Hsla, IntoElement, SharedString, Styled as _,
     component::{ActiveTheme as _, Icon, IconName, Sizable as _, spinner::Spinner},
     prelude::FluentBuilder as _,
 };
@@ -30,6 +30,16 @@ impl Status {
             Self::Completed => "Completed",
             Self::Failed => "Failed",
             Self::Cancelled => "Cancelled",
+        }
+    }
+
+    /// What to announce once `subject` has finished, or nothing before that.
+    pub(crate) fn outcome(self, subject: &str) -> SharedString {
+        match self {
+            Self::Pending | Self::Running => "".into(),
+            Self::Completed | Self::Failed | Self::Cancelled => {
+                format!("{subject}, {}", self.label()).into()
+            }
         }
     }
 

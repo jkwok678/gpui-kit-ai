@@ -39,15 +39,16 @@ details (arguments, output, or a diff). It is a controlled `IntoElement` compone
 | `Status::Cancelled` | `"Cancelled"` | `IconName::Ban` | `theme.muted_foreground` |
 
 The status label text is rendered next to the icon in `text_xs` and `muted_foreground`, and the
-header button's `accessibility_label` announces `"{title}, {status}"` so users do not have to rely
-on icons or color alone.
+header is named `"{title}, {status}"` for assistive technology, so users do not have to rely on
+icons or color alone. A call that finishes, fails or is cancelled is read out; one that was already
+finished when it appeared is not.
 
 ## Behavior notes
 
-- **Childless chevron alignment:** When a `ToolCall` has no children (for example, a cancelled call
-  that never produced output), there is nothing to open—so the chevron icon, `aria_expanded`, and
-  click handler are omitted. The 16px chevron slot stays reserved so titles still align vertically
-  with sibling tool calls that do have details.
+- **Only a button when it can be opened:** Without children (for example, a cancelled call that never
+  produced output) or without `on_toggle`, the header is plain text that keyboard users do not tab
+  to. The 16px chevron slot stays reserved so titles still align vertically with sibling tool calls.
+- **Long titles:** A title that does not fit is cut off with an ellipsis. The status always shows.
 - **Controlled expansion:** Keep open state in your parent view (for example a
   `HashSet<&'static str>` or `HashSet<String>` keyed by tool call ID) and update it in `on_toggle`.
 

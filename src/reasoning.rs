@@ -95,12 +95,24 @@ impl RenderOnce for Reasoning {
         } else {
             label.clone().into_any_element()
         };
+        // The start is not worth interrupting for, only the end.
+        let announcement = if self.streaming {
+            "".into()
+        } else {
+            label.clone()
+        };
         let muted = cx.theme().muted_foreground;
         // Buttons set their own text color, so the header needs it as well.
-        let header = div().text_color(muted).child(header).into_any_element();
+        let header = div()
+            .min_w_0()
+            .truncate()
+            .text_color(muted)
+            .child(header)
+            .into_any_element();
         div().w_full().text_color(muted).child(Disclosure {
             id: self.id,
             label,
+            announcement,
             header,
             open: self.open,
             on_toggle: self.on_toggle,

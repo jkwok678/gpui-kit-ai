@@ -122,7 +122,7 @@ impl Render for Gallery {
                     })),
             )
             .child(section("Plan"))
-            .child(Plan::new("Add a greeting").steps([
+            .child(Plan::new("plan", "Add a greeting").steps([
                 PlanStep::new("Read main.rs").status(Status::Completed),
                 PlanStep::new("Print a greeting").status(Status::Running),
                 PlanStep::new("Run the tests"),

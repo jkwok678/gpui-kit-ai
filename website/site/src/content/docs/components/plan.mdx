@@ -22,7 +22,7 @@ rather than `ParentElement::child`.
 
 | Method | Signature | Default | Description |
 | --- | --- | --- | --- |
-| `Plan::new` | `fn new(title: impl Into<SharedString>) -> Self` | No steps | Creates a plan without steps. |
+| `Plan::new` | `fn new(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self` | No steps | Creates a plan without steps. |
 | `.step` | `fn step(self, step: PlanStep) -> Self` | — | Appends one step. |
 | `.steps` | `fn steps(self, steps: impl IntoIterator<Item = PlanStep>) -> Self` | Empty | Appends multiple steps. |
 
@@ -43,6 +43,9 @@ rather than `ParentElement::child`.
   (`line_through()`).
 - **Multi-line alignment:** Step icons sit inside a fixed-height, non-shrinking `h_5().flex_shrink_0()`
   slot so icons stay aligned with the first line when step text wraps.
+- **Accessibility:** Assistive technology sees a list named `"{title}, {done} of {total} done"` whose
+  items read `"{text}, {status}"`. A step that finishes, fails or is cancelled is read out; steps
+  that were already finished when the plan appeared are not.
 - **Read-only display:** `Plan` has no click or toggle callbacks; update your step list as the
   agent progresses and re-render.
 

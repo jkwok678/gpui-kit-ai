@@ -61,7 +61,11 @@ ApprovalOption::new(
 - **Show what will run:** Pass the exact command, file path, or diff as children so nobody is
   asked to approve something they cannot inspect.
 - **Wrapping options:** Buttons render in a wrapping flex row (`gap_2`), each keyed by
-  `(id.clone(), option.id.clone())`, so many options or narrow panes wrap cleanly.
+  `(id.clone(), option.id.clone())`, so many options or narrow panes wrap cleanly. A label
+  that is too long for one line wraps as well, so users can always read all of what they agree to.
+- **Accessibility:** The card is a group named after its title. Assistive technology reads out the
+  question when it appears and the outcome once it is answered. Plain text children are not part of
+  the accessibility tree, so name the action in the title too if it matters to the answer.
 
 ## When to use
 

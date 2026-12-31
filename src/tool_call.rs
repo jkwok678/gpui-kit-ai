@@ -15,7 +15,8 @@ use crate::{
 /// One tool call: what it does, how far it has got, and its details.
 ///
 /// Add the arguments and results as children, for example as a `TextView`,
-/// a `Diff` or plain text. Without children there is nothing to open.
+/// a `Diff` or plain text. Without children there is nothing to open. A title
+/// that does not fit is cut off, but the status always shows.
 #[derive(IntoElement)]
 pub struct ToolCall {
     id: ElementId,
@@ -70,12 +71,15 @@ impl RenderOnce for ToolCall {
         Disclosure {
             id: self.id,
             label: format!("{}, {status}", self.title).into(),
+            announcement: self.status.outcome(&self.title),
             header: h_flex()
+                .min_w_0()
                 .gap_2()
-                .child(self.title)
-                .child(self.status.icon(cx))
+                .child(div().min_w_0().truncate().child(self.title))
+                .child(div().flex_shrink_0().child(self.status.icon(cx)))
                 .child(
                     div()
+                        .flex_shrink_0()
                         .text_xs()
                         .text_color(cx.theme().muted_foreground)
                         .child(status),

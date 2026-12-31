@@ -1,16 +1,20 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled as _,
-    Window,
+    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement, RenderOnce,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
     component::{
         ActiveTheme as _, Sizable as _, StyledExt as _,
         button::{Button, ButtonVariants as _},
-        h_flex, v_flex,
+        h_flex,
+        live_region::LiveRegion,
+        v_flex,
     },
     div,
     prelude::FluentBuilder as _,
 };
+
+use crate::announcement::Announcement;
 
 type ChooseHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 
@@ -19,6 +23,10 @@ type ChooseHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 /// Show exactly what will happen as children, such as the command or the diff,
 /// so that nobody approves something they cannot see. Once
 /// [`chosen`](Self::chosen) is set, the answer replaces the buttons.
+///
+/// Assistive technology reads out the question when it appears, but plain text
+/// children are not part of the accessibility tree. Name what will happen in
+/// the title as well if it matters to the answer.
 #[derive(IntoElement)]
 pub struct Approval {
     id: ElementId,
@@ -124,8 +132,28 @@ impl RenderOnce for Approval {
             children,
         } = self;
         let theme = cx.theme();
+        let question = match chosen {
+            // The agent is waiting for an answer, so this is read out.
+            None => LiveRegion::new("question", title.clone())
+                .font_medium()
+                .into_any_element(),
+            Some(_) => div()
+                .id("question")
+                .role(Role::Label)
+                .aria_value(title.clone())
+                .font_medium()
+                .child(title.clone())
+                .into_any_element(),
+        };
+        let announcement = Announcement {
+            id: "announcement".into(),
+            text: chosen.clone().unwrap_or_default(),
+        };
         let answer = match chosen {
             Some(outcome) => div()
+                .id("outcome")
+                .role(Role::Label)
+                .aria_value(outcome.clone())
                 .text_color(theme.muted_foreground)
                 .child(outcome)
                 .into_any_element(),
@@ -136,7 +164,14 @@ impl RenderOnce for Approval {
                     let on_choose = on_choose.clone();
                     let button = Button::new((id.clone(), option.id.clone()))
                         .small()
-                        .label(option.label);
+                        // A long answer wraps rather than being cut off, so
+                        // that nobody agrees to something they cannot read.
+                        .h_auto()
+                        .min_h_6()
+                        .py_0p5()
+                        .max_w_full()
+                        .accessibility_label(option.label.clone())
+                        .child(div().min_w_0().whitespace_normal().child(option.label));
                     match option.kind {
                         ApprovalKind::AllowOnce => button.primary(),
                         _ => button.outline(),
@@ -148,6 +183,10 @@ impl RenderOnce for Approval {
                 .into_any_element(),
         };
         v_flex()
+            .id(id)
+            .test_support()
+            .role(Role::Group)
+            .aria_label(title)
             .w_full()
             .p_3()
             .gap_3()
@@ -155,8 +194,9 @@ impl RenderOnce for Approval {
             .border_color(theme.border)
             .rounded(theme.radius_lg)
             .text_sm()
-            .child(div().font_medium().child(title))
+            .child(question)
             .children(children)
             .child(answer)
+            .child(announcement)
     }
 }
