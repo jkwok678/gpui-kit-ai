@@ -5,10 +5,10 @@ use gpui_kit::{
     component::v_flex,
 };
 
+use super::tool_call::{ToolCall, header};
 use crate::{
-    Status, ToolCall,
+    Status,
     disclosure::{Disclosure, ToggleHandler},
-    tool_call::header,
 };
 
 /// Several tool calls under one header that sums them up.
