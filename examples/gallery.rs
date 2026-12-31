@@ -12,10 +12,10 @@ use gpui_kit::{
     px,
 };
 use gpui_kit_ai::{
-    Approval, ApprovalKind, ApprovalOption, ChangedFile, ChangedFiles, ContextUsage, FileChange,
-    MessageQueue, Plan, PlanStep, PromptInput, PromptInputEvent, PromptInputState, PromptPicker,
-    PromptPickerOption, QueuedMessage, Reasoning, RunError, Status, TerminalOutput, ToolCall,
-    ToolCallGroup,
+    Approval, ApprovalKind, ApprovalOption, ChangedFile, ChangedFiles, Checkpoint, ContextUsage,
+    FileChange, MessageQueue, Plan, PlanStep, PromptInput, PromptInputEvent, PromptInputState,
+    PromptPicker, PromptPickerOption, QueuedMessage, Reasoning, RunError, Status, TerminalOutput,
+    ToolCall, ToolCallGroup,
 };
 
 const TEST_OUTPUT: &str = "\
@@ -30,6 +30,7 @@ struct Gallery {
     open: HashSet<&'static str>,
     approved: Option<SharedString>,
     retrying: bool,
+    restored: bool,
     /// The changed files the user has not decided about.
     changes: Vec<&'static str>,
     last_prompt: Option<SharedString>,
@@ -71,6 +72,7 @@ impl Gallery {
             open: HashSet::from(["edit", "test"]),
             approved: None,
             retrying: false,
+            restored: false,
             changes: vec!["src/main.rs", "src/old.rs"],
             last_prompt: None,
             prompt,
@@ -277,6 +279,16 @@ impl Render for Gallery {
                     .when(self.retrying, |this| this.retrying("Retrying…"))
                     .on_retry(cx.listener(|this, _, _, cx| {
                         this.retrying = true;
+                        cx.notify();
+                    })),
+            )
+            .child(section("Checkpoint"))
+            .child(
+                Checkpoint::new("checkpoint", "After the greeting")
+                    .detail("3 files")
+                    .restored(self.restored)
+                    .on_restore(cx.listener(|this, _, _, cx| {
+                        this.restored = true;
                         cx.notify();
                     })),
             )

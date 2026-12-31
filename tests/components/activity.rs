@@ -258,3 +258,71 @@ fn a_long_run_error_is_cut_off_but_copied_whole(cx: &mut TestAppContext) {
     let copied = cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied, Some(detail));
 }
+
+#[gpui_kit::test]
+fn a_checkpoint_can_be_restored(cx: &mut TestAppContext) {
+    let restored = Rc::new(Cell::new(false));
+    let shown = restored.clone();
+    let window = show(cx, move |_, _| {
+        let restore = shown.clone();
+        Checkpoint::new("checkpoint", "Before the tests")
+            .detail("3 files")
+            .restored(shown.get())
+            .on_restore(move |_, window, _| {
+                restore.set(true);
+                window.refresh();
+            })
+            .into_any_element()
+    });
+    activate_accessibility(cx, window);
+    let nodes = accessible(cx, window);
+    for (role, text) in [
+        ("Label", "Before the tests, 3 files"),
+        ("Button", "Restore Before the tests"),
+    ] {
+        let node = (role.to_owned(), text.to_owned());
+        assert!(nodes.contains(&node), "{node:?} is not in {nodes:?}");
+    }
+    let height = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, window, _| {
+            window.find("checkpoint").bounds().size.height
+        })
+        .unwrap()
+    };
+    let before = height(cx);
+
+    click(cx, window, "restore");
+    assert!(restored.get());
+    let nodes = accessible(cx, window);
+    let label = "Before the tests, 3 files, Restored".to_owned();
+    assert!(nodes.contains(&("Label".to_owned(), label)));
+    assert!(!nodes.iter().any(|(role, _)| role == "Button"));
+    assert_eq!(announced(cx, window), ["Restored Before the tests"]);
+    assert_eq!(height(cx), before, "nothing moves");
+}
+
+#[gpui_kit::test]
+fn a_long_checkpoint_keeps_its_button(cx: &mut TestAppContext) {
+    let window = show(cx, |_, _| {
+        div()
+            .w(px(280.))
+            .child(
+                Checkpoint::new("checkpoint", LONG)
+                    .detail("3 files")
+                    .on_restore(|_, _, _| {}),
+            )
+            .child(Checkpoint::new("plain", "No way back"))
+            .into_any_element()
+    });
+    cx.update_window(window, |_, window, _| {
+        for element in window.elements() {
+            let bounds = element.bounds();
+            assert!(bounds.right() <= px(280.), "{:?}", element.path());
+        }
+        assert!(window.find("restore").bounds().size.width > px(30.));
+        let height = window.find("checkpoint").bounds().size.height;
+        assert!(height < px(30.), "it stays on one line");
+        assert!(window.within("plain").try_find("restore").is_none());
+    })
+    .unwrap();
+}
