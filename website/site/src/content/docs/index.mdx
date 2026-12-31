@@ -17,7 +17,7 @@ hero:
       icon: external
 ---
 
-import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import ComponentGroups from '../../components/ComponentGroups.astro';
 import LiveDemo from '../../components/LiveDemo.astro';
 
 <div class="gpui-unofficial-note" role="note">
@@ -41,33 +41,7 @@ import LiveDemo from '../../components/LiveDemo.astro';
 
 ## Components
 
-<CardGrid>
-	<LinkCard
-		title="Reasoning"
-		href="components/reasoning/"
-		description="The model's thinking, with shimmer while streaming and natural duration phrasing once done."
-	/>
-	<LinkCard
-		title="ToolCall"
-		href="components/tool-call/"
-		description="One tool call, its status icon and label, and collapsible arguments or results."
-	/>
-	<LinkCard
-		title="Approval"
-		href="components/approval/"
-		description="Ask before the agent acts, with prominence rules that never make Always Allow primary."
-	/>
-	<LinkCard
-		title="Plan"
-		href="components/plan/"
-		description="The agent's steps and a progress counter that counts only completed steps."
-	/>
-	<LinkCard
-		title="PromptInput"
-		href="components/prompt-input/"
-		description="Auto-growing textarea with Enter to send, Shift+Enter for newlines, and a stop state."
-	/>
-</CardGrid>
+<ComponentGroups />
 
 ## Why gpui-kit-ai?
 

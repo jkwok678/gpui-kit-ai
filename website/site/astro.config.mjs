@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { COMPONENT_GROUPS } from './src/lib/component-groups.mjs';
 
 export default defineConfig({
 	site: 'https://jkwok678.github.io',
@@ -30,16 +31,13 @@ export default defineConfig({
 				{ label: 'Playground', slug: 'playground' },
 				{
 					label: 'Components',
-					items: [
-						{ label: 'Reasoning', slug: 'components/reasoning' },
-						{ label: 'ToolCall', slug: 'components/tool-call' },
-						{ label: 'ToolCallGroup', slug: 'components/tool-call-group' },
-						{ label: 'TerminalOutput', slug: 'components/terminal-output' },
-						{ label: 'Approval', slug: 'components/approval' },
-						{ label: 'Plan', slug: 'components/plan' },
-						{ label: 'PromptInput', slug: 'components/prompt-input' },
-						{ label: 'ContextUsage', slug: 'components/context-usage' },
-					],
+					items: COMPONENT_GROUPS.map((group) => ({
+						label: group.name,
+						items: group.components
+							// The sidebar lists pages, not the sections on them.
+							.filter((component) => !component.section)
+							.map(({ name, page }) => ({ label: name, slug: `components/${page}` })),
+					})),
 				},
 				{
 					label: 'Guides',
