@@ -31,7 +31,7 @@ button.
 | `.set_running` | `fn set_running(&mut self, running: bool, cx: &mut Context<Self>)` | Updates running state and notifies listeners. |
 | `.can_queue` | `fn can_queue(&self) -> bool` | Reports whether the user can queue prompts while the agent works. |
 | `.set_can_queue` | `fn set_can_queue(&mut self, can_queue: bool, cx: &mut Context<Self>)` | Lets the user queue prompts while the agent works. Off by default; handle `PromptInputEvent::Queue` when you turn it on. |
-| `.edit` | `fn edit(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>)` | Puts `text` in front of the current draft and focuses the textarea, for example to change a queued message. |
+| `.edit` | `fn edit(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>)` | Puts `text` in front of the current draft and focuses the textarea, for example to change a queued message or a picked [suggestion](../suggestions/). |
 
 ### `PromptInputEvent`
 

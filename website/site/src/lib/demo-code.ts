@@ -53,6 +53,11 @@ export const DEMOS = {
 		defaultHeight: '240px',
 		displayPath: 'website/demo/src/demos/plan.rs',
 	},
+	suggestions: {
+		file: 'suggestions.rs',
+		defaultHeight: '250px',
+		displayPath: 'website/demo/src/demos/suggestions.rs',
+	},
 	'message-queue': {
 		file: 'message_queue.rs',
 		defaultHeight: '280px',

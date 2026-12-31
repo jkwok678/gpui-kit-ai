@@ -10,6 +10,7 @@ mod playground;
 mod prompt_input;
 mod reasoning;
 mod run_error;
+mod suggestions;
 mod terminal_output;
 mod tool_call;
 mod tool_call_group;
@@ -26,6 +27,7 @@ pub fn build(demo: &str, window: &mut Window, cx: &mut App) -> AnyView {
         "checkpoint" => checkpoint::build(window, cx),
         "plan" => plan::build(window, cx),
         "prompt-input" => prompt_input::build(window, cx),
+        "suggestions" => suggestions::build(window, cx),
         "message-queue" => message_queue::build(window, cx),
         "context-usage" => context_usage::build(window, cx),
         _ => playground::build(window, cx),

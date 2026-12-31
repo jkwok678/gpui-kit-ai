@@ -453,3 +453,84 @@ fn a_queued_message_only_has_the_buttons_that_do_something(cx: &mut TestAppConte
     })
     .unwrap();
 }
+
+#[gpui_kit::test]
+fn a_suggestion_goes_into_the_prompt(cx: &mut TestAppContext) {
+    cx.update(gpui_kit::init);
+    let mut state = None;
+    let window = cx.open_window(size(px(640.), px(480.)), |window, cx| {
+        let prompt = cx.new(|cx| PromptInputState::new(window, cx));
+        state = Some(prompt.clone());
+        let view = cx.new(|_| {
+            Harness(move |_: &mut Window, _: &mut App| {
+                let edited = prompt.clone();
+                div()
+                    .child(
+                        Suggestions::new("suggestions")
+                            .suggestion("Explain this project")
+                            // The same text twice is no reason to panic.
+                            .suggestions(["Find a bug", "Find a bug"])
+                            .on_select(move |text, window, cx| {
+                                edited.update(cx, |prompt, cx| prompt.edit(text, window, cx));
+                            }),
+                    )
+                    .child(PromptInput::new(&prompt))
+                    .into_any_element()
+            })
+        });
+        Root::new(view, window, cx)
+    });
+    let (window, state) = (window.into(), state.unwrap());
+    activate_accessibility(cx, window);
+    let nodes = accessible(cx, window);
+    for (role, text) in [
+        ("Group", "Suggestions"),
+        ("Button", "Explain this project"),
+        ("Button", "Find a bug"),
+    ] {
+        let node = (role.to_owned(), text.to_owned());
+        assert!(nodes.contains(&node), "{node:?} is not in {nodes:?}");
+    }
+
+    click(cx, window, ("suggestion", 1usize));
+    cx.update_window(window, |_, window, cx| {
+        let textarea = state.read(cx).textarea().read(cx);
+        assert_eq!(textarea.value(), "Find a bug");
+        assert!(gpui_kit::Focusable::focus_handle(textarea, cx).is_focused(window));
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
+fn suggestions_wrap_and_take_no_room_when_empty(cx: &mut TestAppContext) {
+    let window = show(cx, |_, _| {
+        div()
+            .w(px(280.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(Suggestions::new("empty"))
+            .child(
+                Suggestions::new("full")
+                    .suggestions(["Short", LONG])
+                    .on_select(|_, _, _| {}),
+            )
+            .child(Suggestions::new("no-handler").suggestion("Nothing happens"))
+            .into_any_element()
+    });
+    cx.update_window(window, |_, window, _| {
+        for element in window.elements() {
+            let bounds = element.bounds();
+            assert!(bounds.right() <= px(280.), "{:?}", element.path());
+        }
+        assert_eq!(window.find("full").bounds().top(), px(0.));
+        let full = window.within("full");
+        let [short, long] = [0usize, 1].map(|index| full.find(("suggestion", index)).bounds());
+        assert!(long.top() >= short.bottom(), "it goes on the next line");
+        assert!(long.size.height > short.size.height, "a long prompt wraps");
+        assert_ne!(full.find(("suggestion", 0usize)).disabled(), Some(true));
+        let disabled = window.within("no-handler").find(("suggestion", 0usize));
+        assert_eq!(disabled.disabled(), Some(true));
+    })
+    .unwrap();
+}

@@ -88,6 +88,11 @@ export const COMPONENT_GROUPS = [
 				description: 'A menu in the prompt input for the model, effort, or another setting.',
 			},
 			{
+				name: 'Suggestions',
+				page: 'suggestions',
+				description: 'Prompts that the user can pick instead of writing one.',
+			},
+			{
 				name: 'MessageQueue',
 				page: 'message-queue',
 				description: 'Messages that wait until the agent is done, to send now, edit, or remove.',
