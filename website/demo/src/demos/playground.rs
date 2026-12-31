@@ -257,7 +257,7 @@ impl Render for PlaygroundDemo {
                         })),
                 )
             })
-            .child(Plan::new("Add a greeting").steps([
+            .child(Plan::new("plan", "Add a greeting").steps([
                 PlanStep::new("Read src/main.rs").status(self.read_status),
                 PlanStep::new("Edit src/main.rs").status(self.edit_status),
                 PlanStep::new("Clean target/tmp").status(self.clean_status),

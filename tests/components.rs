@@ -1,11 +1,17 @@
 //! Clicks and types into real components in headless windows.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    time::Duration,
+};
 
 use gpui_kit::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Context, ElementId, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, TestAppContext, Window, component::Root,
-    div, px, size, test::TestWindowExt as _,
+    ParentElement as _, Render, Role, SharedString, Styled as _, TestAppContext, Window,
+    component::Root,
+    div, px, size,
+    test::{TestQueryExt as _, TestWindowExt as _},
 };
 use gpui_kit_ai::*;
 
@@ -75,17 +81,178 @@ fn a_tool_call_reports_the_state_the_user_wants(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn a_tool_call_without_details_cannot_be_opened(cx: &mut TestAppContext) {
-    let toggles = log();
-    let sink = toggles.clone();
-    let window = show(cx, move |_, _| {
-        let sink = sink.clone();
-        ToolCall::new("call", "Read file")
-            .on_toggle(move |open, _, _| sink.borrow_mut().push(*open))
+fn a_header_that_cannot_be_opened_is_not_a_button(cx: &mut TestAppContext) {
+    let window = show(cx, |_, _| {
+        div()
+            .child(ToolCall::new("no-details", "Push").on_toggle(|_, _, _| {}))
+            .child(ToolCall::new("no-handler", "Read").child("details"))
+            .child(Reasoning::new("thinking").streaming(true))
             .into_any_element()
     });
-    click(cx, window, "call");
-    assert!(toggles.borrow().is_empty());
+    cx.update_window(window, |_, window, _| {
+        assert!(window.find_all_by_role(Role::Button).is_empty());
+        for (id, text) in [
+            ("no-details", "Push, Pending"),
+            ("no-handler", "Read, Pending"),
+            ("thinking", "Thinking…"),
+        ] {
+            assert_eq!(window.find(id).value(), Some(text));
+        }
+    })
+    .unwrap();
+}
+
+const LONG: &str = "cargo test --workspace --all-features --no-fail-fast -- \
+    --include-ignored --test-threads=1 --nocapture a_very_long_test_name another_long_test_name";
+
+#[gpui_kit::test]
+fn long_text_stays_inside_the_window(cx: &mut TestAppContext) {
+    let window = show(cx, |_, _| {
+        div()
+            .child(
+                ToolCall::new("button", LONG)
+                    .on_toggle(|_, _, _| {})
+                    .child("details"),
+            )
+            .child(ToolCall::new("text", LONG))
+            .child(Approval::new("approval", LONG).options([
+                ApprovalOption::new("long", LONG, ApprovalKind::AllowAlways),
+                ApprovalOption::new("short", "Reject", ApprovalKind::Reject),
+            ]))
+            .child(Plan::new("plan", LONG).step(PlanStep::new(LONG)))
+            .into_any_element()
+    });
+    cx.update_window(window, |_, window, _| {
+        for element in window.elements() {
+            let bounds = element.bounds();
+            assert!(bounds.right() <= px(640.), "{:?}", element.path());
+        }
+        let long = window.find(option_id("long")).bounds().size.height;
+        let short = window.find(option_id("short")).bounds().size.height;
+        assert!(long > short, "a long answer wraps");
+    })
+    .unwrap();
+}
+
+/// What assistive technology gets, as (role, label or value).
+fn accessible(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<(String, String)> {
+    draw(cx, window);
+    let tree = cx
+        .update_window(window, |_, window, _| window.debug_a11y_tree_json())
+        .unwrap()
+        .expect("accessibility is active");
+    let tree: serde_json::Value = serde_json::from_str(&tree).unwrap();
+    tree["nodes"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|node| {
+            let aria = &node["aria"];
+            let text = aria["label"].as_str().or(aria["value"].as_str());
+            (
+                aria["role"].as_str().unwrap_or_default().to_owned(),
+                text.unwrap_or_default().to_owned(),
+            )
+        })
+        .collect()
+}
+
+/// What assistive technology has been told to read out.
+fn announced(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<String> {
+    let mut texts: Vec<_> = accessible(cx, window)
+        .into_iter()
+        .filter(|(role, text)| role == "Status" && !text.is_empty())
+        .map(|(_, text)| text)
+        .collect();
+    texts.sort();
+    texts
+}
+
+fn activate_accessibility(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    gpui_kit::VisualTestContext::from_window(window, cx).simulate_accessibility_activation();
+}
+
+#[gpui_kit::test]
+fn a_plan_and_its_steps_are_accessible(cx: &mut TestAppContext) {
+    let window = show(cx, |_, _| {
+        Plan::new("plan", "Add a greeting")
+            .steps([
+                PlanStep::new("Read").status(Status::Completed),
+                PlanStep::new("Write"),
+            ])
+            .into_any_element()
+    });
+    activate_accessibility(cx, window);
+    let nodes = accessible(cx, window);
+    for (role, text) in [
+        ("List", "Add a greeting, 1 of 2 done"),
+        ("ListItem", "Read, Completed"),
+        ("ListItem", "Write, Pending"),
+    ] {
+        let node = (role.to_owned(), text.to_owned());
+        assert!(nodes.contains(&node), "{node:?} is not in {nodes:?}");
+    }
+}
+
+#[gpui_kit::test]
+fn an_approval_says_what_it_asks(cx: &mut TestAppContext) {
+    let answered = Rc::new(Cell::new(false));
+    let shown = answered.clone();
+    let window = show(cx, move |_, _| {
+        let approval = approval();
+        if shown.get() {
+            approval.chosen("Allowed").into_any_element()
+        } else {
+            approval.into_any_element()
+        }
+    });
+    activate_accessibility(cx, window);
+    let group = ("Group".to_owned(), "Delete build/?".to_owned());
+    assert!(accessible(cx, window).contains(&group));
+    assert_eq!(announced(cx, window), ["Delete build/?"]);
+
+    answered.set(true);
+    let nodes = accessible(cx, window);
+    for text in ["Delete build/?", "Allowed"] {
+        assert!(nodes.contains(&("Label".to_owned(), text.to_owned())));
+    }
+    assert_eq!(announced(cx, window), ["Allowed"]);
+}
+
+#[gpui_kit::test]
+fn only_changes_are_announced(cx: &mut TestAppContext) {
+    let status = Rc::new(Cell::new(Status::Running));
+    let shown = status.clone();
+    let window = show(cx, move |_, _| {
+        let status = shown.get();
+        div()
+            .child(ToolCall::new("old", "Old").status(Status::Completed))
+            .child(ToolCall::new("call", "Call").status(status))
+            .child(Plan::new("plan", "Plan").steps([
+                PlanStep::new("Old").status(Status::Completed),
+                PlanStep::new("Step").status(status),
+            ]))
+            .child(
+                Reasoning::new("reasoning")
+                    .streaming(status == Status::Running)
+                    .duration(Duration::from_secs(4)),
+            )
+            .child(approval().chosen("Allowed"))
+            .into_any_element()
+    });
+    activate_accessibility(cx, window);
+    assert!(announced(cx, window).is_empty(), "nothing changed yet");
+
+    status.set(Status::Failed);
+    let expected = ["Call, Failed", "Step, Failed", "Thought for 4 seconds"];
+    assert_eq!(announced(cx, window), expected);
+    assert_eq!(announced(cx, window), expected, "it stays until it changes");
+
+    // A retry that ends the same way is announced again.
+    status.set(Status::Running);
+    assert!(announced(cx, window).is_empty());
+    status.set(Status::Failed);
+    assert_eq!(announced(cx, window), expected);
 }
 
 #[gpui_kit::test]

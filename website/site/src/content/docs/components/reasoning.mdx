@@ -30,7 +30,7 @@ children.
 
 ## Header phrasing
 
-`Reasoning` formats its header label for both display and accessibility (`accessibility_label`):
+`Reasoning` formats its header label for both display and accessibility (the name assistive technology reads):
 
 | State | Rendered label |
 | --- | --- |
@@ -46,9 +46,10 @@ The duration is truncated via `Duration::as_secs()`, so `125` seconds renders as
 
 ## Behavior notes
 
-- **No children, no toggle:** When no children are attached, the chevron is omitted,
-  `aria_expanded` is not set, and `on_toggle` is not invoked—while the 16px chevron slot stays
-  reserved so headers remain vertically aligned with sibling blocks.
+- **Only a button when it can be opened:** Without children or without `on_toggle`, the header is
+  plain text that keyboard users do not tab to. The 16px chevron slot stays reserved so headers
+  remain vertically aligned with sibling blocks.
+- **Announcement:** Assistive technology reads out how long the model thought once it is done.
 - **Muted styling:** Both the wrapper and header apply `cx.theme().muted_foreground` explicitly
   (GPUI Kit buttons otherwise override text color).
 - **Controlled collapse:** Typically you keep `open` as `true` or auto-collapse to `false` once

@@ -49,7 +49,7 @@ impl Render for PlanDemo {
         let can_advance = self.stage < 2;
 
         // snippet:start
-        let plan = Plan::new("Add a greeting").steps([
+        let plan = Plan::new("plan", "Add a greeting").steps([
             PlanStep::new("Read src/main.rs").status(read),
             PlanStep::new("Print a greeting").status(edit),
             PlanStep::new("Run the tests").status(test),

@@ -18,6 +18,7 @@
 //! Call `gpui_kit::init` first, and see `examples/gallery.rs` for all of them
 //! in one window.
 
+mod announcement;
 mod approval;
 mod disclosure;
 mod plan;
