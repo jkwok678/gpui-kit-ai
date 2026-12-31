@@ -1,0 +1,80 @@
+---
+title: gpui-kit-ai
+description: Unofficial AI interface components for GPUI, built on GPUI Kit.
+template: splash
+hero:
+  tagline: Unofficial AI interface components for GPUI, built on GPUI Kit. Reasoning blocks, tool calls, approvals, plans, and a prompt input.
+  actions:
+    - text: Get Started
+      link: getting-started/
+      icon: right-arrow
+    - text: Open Playground
+      link: playground/
+      variant: secondary
+    - text: docs.rs
+      link: https://docs.rs/gpui-kit-ai
+      variant: minimal
+      icon: external
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import LiveDemo from '../../components/LiveDemo.astro';
+
+<div class="gpui-unofficial-note" role="note">
+	<strong>Unofficial project.</strong> <code>gpui-kit-ai</code> is an independent crate and is not
+	affiliated with or endorsed by GPUI Kit, Longbridge, or Zed Industries.
+</div>
+
+<div class="gpui-install-bar" aria-label="Install command">
+	<span class="gpui-install-prompt">$</span>
+	<code>cargo add gpui-kit-ai</code>
+</div>
+
+<LiveDemo
+	demo="playground"
+	title="gpui-kit-ai interactive playground"
+	alt="Interactive GPUI Kit AI component gallery showing Reasoning, ToolCall, Approval, Plan, and PromptInput"
+	height="760px"
+	showCode={false}
+	allowInternalScroll={false}
+/>
+
+## Components
+
+<CardGrid>
+	<LinkCard
+		title="Reasoning"
+		href="components/reasoning/"
+		description="The model's thinking, with shimmer while streaming and natural duration phrasing once done."
+	/>
+	<LinkCard
+		title="ToolCall"
+		href="components/tool-call/"
+		description="One tool call, its status icon and label, and collapsible arguments or results."
+	/>
+	<LinkCard
+		title="Approval"
+		href="components/approval/"
+		description="Ask before the agent acts, with prominence rules that never make Always Allow primary."
+	/>
+	<LinkCard
+		title="Plan"
+		href="components/plan/"
+		description="The agent's steps and a progress counter that counts only completed steps."
+	/>
+	<LinkCard
+		title="PromptInput"
+		href="components/prompt-input/"
+		description="Auto-growing textarea with Enter to send, Shift+Enter for newlines, and a stop state."
+	/>
+</CardGrid>
+
+## Why gpui-kit-ai?
+
+[GPUI Kit](https://gpui-kit.com) already provides the chat primitives: `Message`, `Bubble`,
+`MessageScroller`, `Attachment`, and streaming Markdown via `TextView`. `gpui-kit-ai` adds the
+agent UI pieces that sit around them.
+
+The components only draw and report what the user did. They never talk to a model, own your
+agent loop, or hide state inside internal caches—every component except `PromptInput` is
+controlled. Every component follows the active GPUI Kit theme.

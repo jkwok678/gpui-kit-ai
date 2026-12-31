@@ -1,0 +1,131 @@
+---
+title: Wiring an Agent
+description: End-to-end pattern for connecting an async agent task to Reasoning, ToolCall, Approval, Plan, and PromptInput.
+---
+
+`gpui-kit-ai` never talks to a model or spawns background tasks. Instead, model your agent turn as
+plain view state and let an async task update that state via `cx.spawn(...)`.
+
+## 1. Model the view state
+
+Store the conversation turn fields alongside the `PromptInputState` entity and active task handle:
+
+```rust
+use std::{collections::HashSet, time::Duration};
+use gpui_kit::{Entity, SharedString, Subscription, Task};
+use gpui_kit_ai::{PromptInputState, Status};
+
+struct ToolEntry {
+    id: &'static str,
+    title: SharedString,
+    status: Status,
+    detail: Option<SharedString>,
+}
+
+struct PlanEntry {
+    text: SharedString,
+    status: Status,
+}
+
+struct PendingApproval {
+    id: SharedString,
+    command: SharedString,
+    chosen: Option<SharedString>,
+    // e.g. a oneshot sender waiting for the user's click
+}
+
+struct AgentView {
+    thinking: String,
+    thinking_streaming: bool,
+    thinking_duration: Option<Duration>,
+    tools: Vec<ToolEntry>,
+    plan: Vec<PlanEntry>,
+    approval: Option<PendingApproval>,
+    open: HashSet<SharedString>,
+    prompt: Entity<PromptInputState>,
+    active_task: Option<Task<()>>,
+    _subscription: Subscription,
+}
+```
+
+## 2. React to `Submit` and `Stop`
+
+When `PromptInputEvent::Submit(text)` arrives, mark the prompt as running, reset per-turn UI state,
+and store the spawned `Task<()>` so `PromptInputEvent::Stop` can cancel it by dropping the handle:
+
+```rust
+use gpui_kit::{Context, Window};
+use gpui_kit_ai::{PromptInputEvent, PromptInputState};
+
+impl AgentView {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let prompt = cx.new(|cx| PromptInputState::new(window, cx));
+        let _subscription = cx.subscribe(&prompt, |this, prompt, event, cx| match event {
+            PromptInputEvent::Submit(text) => {
+                prompt.update(cx, |p, cx| p.set_running(true, cx));
+                this.start_turn(text.clone(), cx);
+            }
+            PromptInputEvent::Stop => {
+                // Dropping the Task cancels the in-flight async work.
+                this.active_task = None;
+                this.thinking_streaming = false;
+                for tool in &mut this.tools {
+                    if tool.status == Status::Running {
+                        tool.status = Status::Cancelled;
+                    }
+                }
+                for step in &mut this.plan {
+                    if step.status == Status::Running {
+                        step.status = Status::Cancelled;
+                    }
+                }
+                prompt.update(cx, |p, cx| p.set_running(false, cx));
+                cx.notify();
+            }
+            _ => {}
+        });
+        // ...return Self
+    }
+}
+```
+
+## 3. Apply agent events as they stream in
+
+As your agent client yields updates over a channel (or async stream), match each event inside
+`cx.spawn` and call `cx.notify()` after mutating view state:
+
+```rust
+enum AgentEvent {
+    ThinkingDelta(String),
+    ThinkingDone(Duration),
+    ToolStarted { id: &'static str, title: SharedString },
+    ToolFinished { id: &'static str, status: Status, detail: SharedString },
+    PlanUpdated(Vec<PlanEntry>),
+    NeedApproval { id: SharedString, command: SharedString },
+    Done,
+}
+```
+
+Typical state transitions:
+
+- **`ThinkingDelta`:** Append to `self.thinking`, set `self.thinking_streaming = true`. Keep the
+  block open while streaming if you want users to watch it live.
+- **`ThinkingDone(duration)`:** Set `self.thinking_streaming = false`,
+  `self.thinking_duration = Some(duration)`, and optionally collapse it by removing its ID from
+  `self.open`.
+- **`ToolStarted` / `ToolFinished`:** Append a `ToolEntry` with `Status::Running`, then update its
+  `status` and `detail` when done. Leave `detail` as `None` when cancelled early—`ToolCall` hides
+  the chevron while keeping its title aligned with siblings.
+- **`NeedApproval`:** Store the pending approval (along with a reply channel such as a oneshot
+  sender). Inside `Approval::on_choose`, record the outcome label for `.chosen(...)` and send the
+  user's decision back to the waiting task.
+- **`Done` (or error):** Clear `self.active_task` and call
+  `prompt.update(cx, |p, cx| p.set_running(false, cx))`.
+
+## 4. Keep rendering stateless
+
+Your `Render::render` method simply maps the view fields into `Reasoning`, `ToolCall`, `Approval`,
+`Plan`, and `PromptInput`—alongside GPUI Kit's `Message`, `Bubble`, `MessageScroller`, and
+streaming `TextView` for the assistant's prose. Because `gpui-kit-ai` holds no internal caches,
+cancelling, retrying, or restoring a saved conversation from disk requires nothing more than
+repopulating those fields.

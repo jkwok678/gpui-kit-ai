@@ -46,6 +46,38 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test --locked
 
+  web-check:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: website/demo
+          cache-on-failure: true
+
+      - name: Check WASM demo
+        working-directory: website/demo
+        run: cargo check --locked --target wasm32-unknown-unknown
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/site/package-lock.json
+
+      - name: Build site
+        working-directory: website/site
+        env:
+          SITE_BASE: /gpui-kit-ai
+          SITE_CHANNEL: release
+        run: npm ci && npm run build
+
   # Publishes the version in Cargo.toml once its release pull request is merged.
   release:
     name: Release
@@ -106,3 +138,13 @@ jobs:
           command: release-pr
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  pages:
+    name: Pages
+    needs: [check, web-check, release]
+    if: github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

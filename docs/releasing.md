@@ -13,9 +13,20 @@ jobs in [`ci.yml`](../.github/workflows/ci.yml).
 If publishing fails, rerun the failed job. A published version cannot be
 replaced: yank it with `cargo yank` and release a fix.
 
+## Documentation site
+
+[`pages.yml`](../.github/workflows/pages.yml) deploys GitHub Pages with the
+latest release at `/` and unreleased `master` at `/main/`.
+
+- Merges to `master` update `/main/`; release merges also update `/`.
+- To deploy docs-only fixes to `/` between releases, run the **Pages** workflow
+  manually with `refresh_stable` enabled.
+
 ## One-time setup
 
 - In the repository's Actions settings, allow GitHub Actions to create pull requests.
+- In the repository's Pages settings, set the build and deployment source to
+  **GitHub Actions**.
 - Publish the first version with `cargo publish`. crates.io only accepts trusted
   publishing for crates that already exist.
 - In the crate's settings on crates.io, add a trusted publisher for the

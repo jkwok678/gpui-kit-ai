@@ -1,0 +1,137 @@
+---
+title: Getting Started
+description: Add gpui-kit-ai to a GPUI Kit project, initialize assets, and render your first component.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## Add dependencies
+
+`gpui-kit-ai` targets Rust edition 2024 and builds on `gpui-kit` `1.2.0`:
+
+```sh
+cargo add gpui-kit-ai
+```
+
+In your `Cargo.toml`, make sure `gpui-kit` has the `component` feature enabled (and `assets` if you
+use the built-in icon bundle on desktop):
+
+```toml
+[dependencies]
+gpui-kit = { version = "1.2.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
+gpui-kit-ai = "0.1.0"
+```
+
+## Initialize GPUI Kit and assets
+
+Call `gpui_kit::init(cx)` before rendering any component, and register
+`gpui_kit::assets::Assets` on the application.
+
+<Aside type="caution">
+	Without registering `gpui_kit::assets::Assets`, component icons (chevrons, status icons, send
+	and stop buttons) stay blank.
+</Aside>
+
+For WebAssembly builds where bundling all icons is unnecessarily large, use GPUI Kit's
+`icon_assets!` macro to embed only the icons your app renders.
+
+## Minimal runnable example
+
+```rust
+use std::time::Duration;
+
+use gpui_kit::{
+    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
+    Styled as _, Subscription, TaskExt as _, Window, WindowOptions,
+    component::{ActiveTheme as _, v_flex},
+    div, px,
+};
+use gpui_kit_ai::{PromptInput, PromptInputEvent, PromptInputState, Reasoning};
+
+struct AppView {
+    reasoning_open: bool,
+    last_prompt: Option<SharedString>,
+    prompt: Entity<PromptInputState>,
+    _subscription: Subscription,
+}
+
+impl AppView {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let prompt = cx.new(|cx| PromptInputState::new(window, cx));
+        let _subscription = cx.subscribe(&prompt, |this, _, event, cx| {
+            if let PromptInputEvent::Submit(text) = event {
+                this.last_prompt = Some(text.clone());
+                cx.notify();
+            }
+        });
+        Self {
+            reasoning_open: false,
+            last_prompt: None,
+            prompt,
+            _subscription,
+        }
+    }
+}
+
+impl Render for AppView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .max_w(px(680.))
+            .gap_3()
+            .p_6()
+            .bg(cx.theme().background)
+            .child(
+                Reasoning::new("reasoning")
+                    .duration(Duration::from_secs(4))
+                    .open(self.reasoning_open)
+                    .on_toggle(cx.listener(|this, open, _, cx| {
+                        this.reasoning_open = *open;
+                        cx.notify();
+                    }))
+                    .child("The file is empty, so I only need to add a function."),
+            )
+            .child(PromptInput::new(&self.prompt))
+            .children(self.last_prompt.as_ref().map(|p| div().child(p.clone())))
+    }
+}
+
+fn main() {
+    gpui_kit::application()
+        .with_assets(gpui_kit::assets::Assets)
+        .run(|cx| {
+            gpui_kit::init(cx);
+            gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+                cx.new(|cx| AppView::new(window, cx))
+            })
+            .detach_and_log_err(cx);
+        });
+}
+```
+
+## Running the repository gallery
+
+From a checkout of `gpui-kit-ai`:
+
+```sh
+cargo run --example gallery
+cargo test
+```
+
+## API stability
+
+<Aside type="note">
+	The API will change between `0.x` versions. For the exact signature of the release you have
+	installed, check [docs.rs/gpui-kit-ai](https://docs.rs/gpui-kit-ai).
+</Aside>
+
+## Public exports
+
+The crate root re-exports everything you need:
+
+- `Reasoning`
+- `ToolCall`
+- `Approval`, `ApprovalOption`, `ApprovalKind`
+- `Plan`, `PlanStep`
+- `PromptInput`, `PromptInputState`, `PromptInputEvent`
+- `Status`

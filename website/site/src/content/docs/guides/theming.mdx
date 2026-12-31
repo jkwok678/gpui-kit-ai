@@ -1,0 +1,77 @@
+---
+title: Theming
+description: How gpui-kit-ai follows the active GPUI Kit theme, switches between light and dark modes, and responds to custom color overrides.
+---
+
+Every component in `gpui-kit-ai` reads directly from `cx.theme()` (GPUI Kit's active
+`gpui_kit::component::theme::Theme`). There are no component-specific theme structs or hardcoded
+light/dark colors.
+
+## Theme tokens used
+
+| Token | Where it is used |
+| --- | --- |
+| `theme.muted_foreground` | `Reasoning` header and body text, `ToolCall` status label, `Approval` chosen outcome, `Plan` progress counter and `Completed`/`Cancelled` steps, and `Status` icons for `Pending`, `Running`, and `Cancelled`. |
+| `theme.success` | `Status::Completed` icon (`IconName::CircleCheck`). |
+| `theme.danger` | `Status::Failed` icon (`IconName::CircleX`). |
+| `theme.border` | Card border on `Approval`, `Plan`, and `PromptInput`. |
+| `theme.radius_lg` | Rounded corners on `Approval`, `Plan`, and `PromptInput`. |
+
+Button variants (`ghost`, `outline`, `primary`) inside disclosures, `Approval`, and `PromptInput`
+inherit their colors from GPUI Kit's active button theme tokens. Your surrounding container should
+set `.bg(cx.theme().background)` (as in `examples/gallery.rs`).
+
+## Switching between light and dark mode
+
+Call `Theme::change` with `ThemeMode::Light` or `ThemeMode::Dark`. GPUI Kit keeps every copy of
+the theme in sync and refreshes every open window:
+
+```rust
+use gpui_kit::{
+    App,
+    component::theme::{Theme, ThemeMode},
+};
+
+fn set_dark_mode(dark: bool, cx: &mut App) {
+    let mode = if dark {
+        ThemeMode::Dark
+    } else {
+        ThemeMode::Light
+    };
+    Theme::change(mode, None, cx);
+}
+```
+
+Toggle the site's light/dark theme switcher in the header on any page with a live demo to see all
+five components switch themes live via `Theme::change`.
+
+## Customizing colors
+
+Use `Theme::update` to override semantic tokens after switching modes:
+
+```rust
+use gpui_kit::{
+    App,
+    component::theme::{Theme, ThemeMode},
+    rgb,
+};
+
+fn apply_theme(dark: bool, cx: &mut App) {
+    let mode = if dark {
+        ThemeMode::Dark
+    } else {
+        ThemeMode::Light
+    };
+    Theme::change(mode, None, cx);
+
+    // Edit colors in a separate update after changing mode, because changing
+    // mode loads that mode's registered theme.
+    Theme::update(cx, |theme| {
+        theme.colors.success = rgb(0x16a34a).into();
+        theme.colors.danger = rgb(0xdc2626).into();
+    });
+}
+```
+
+Because `Reasoning`, `ToolCall`, `Approval`, `Plan`, and `PromptInput` all read `cx.theme()` inside
+`render`, updated colors apply immediately on the next frame.

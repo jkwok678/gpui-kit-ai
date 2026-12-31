@@ -1,0 +1,66 @@
+---
+title: PromptInput
+description: An entity-backed composer with auto-grow, Enter to send, Shift+Enter for newlines, and a stop state.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`PromptInput` is the one stateful component in `gpui-kit-ai`. You keep a `Entity<PromptInputState>`
+in your view, subscribe to `PromptInputEvent`, and pass extra controls (such as a model picker or
+attach button) as children beside the send/stop button.
+
+<LiveDemo
+	demo="prompt-input"
+	title="PromptInput component demo"
+	alt="PromptInput card with Ask anything placeholder, Demo model label, and send button"
+	height="260px"
+/>
+
+## API
+
+### `PromptInputState`
+
+`PromptInputState` implements `EventEmitter<PromptInputEvent>`.
+
+| Method | Signature | Description |
+| --- | --- | --- |
+| `PromptInputState::new` | `fn new(window: &mut Window, cx: &mut Context<Self>) -> Self` | Creates an empty textarea configured with `auto_grow(1, 8)`, `submit_on_enter(true)`, and placeholder `"Ask anything"`. |
+| `.textarea` | `fn textarea(&self) -> &Entity<TextareaState>` | Returns the inner GPUI Kit `TextareaState` entity (for example to focus it or change its placeholder). |
+| `.is_running` | `fn is_running(&self) -> bool` | Reports whether the agent is currently marked as working. |
+| `.set_running` | `fn set_running(&mut self, running: bool, cx: &mut Context<Self>)` | Updates running state and notifies listeners. |
+
+### `PromptInputEvent`
+
+`PromptInputEvent` is `#[non_exhaustive]`:
+
+| Variant | When emitted |
+| --- | --- |
+| `PromptInputEvent::Submit(SharedString)` | The user pressed `Enter` (without `Shift`) or clicked Send while not running and with non-whitespace text. The value is trimmed and never empty, and the textarea has already been cleared. |
+| `PromptInputEvent::Stop` | The user clicked the Stop button while `is_running()` is `true`. |
+
+### `PromptInput`
+
+| Method | Signature | Description |
+| --- | --- | --- |
+| `PromptInput::new` | `fn new(state: &Entity<PromptInputState>) -> Self` | Creates the element bound to `state`. |
+| `.child` / `.children` | `ParentElement` | Placed on the left side of the bottom toolbar, separated from the send/stop button by a `flex_1()` spacer. |
+
+## Behavior notes
+
+- **`Enter` vs `Shift+Enter`:** Pressing `Enter` without `Shift` submits when idle and non-empty;
+  `Shift+Enter` inserts a newline. The textarea automatically grows from 1 line up to 8 lines.
+- **Disabled send button:** While idle, the Send button (`IconName::ArrowUp`,
+  `accessibility_label("Send")`) is disabled whenever the trimmed prompt is empty.
+- **Running / stop semantics:** When `set_running(true, cx)` is set:
+  - The button switches to Stop (`IconName::Square`, `accessibility_label("Stop")`).
+  - Pressing `Enter` does **not** submit and keeps whatever draft text the user has typed.
+  - Clicking Stop emits `PromptInputEvent::Stop`—it does **not** call `set_running(false, cx)`
+    automatically. Call `set_running(false, cx)` in your subscriber once you have requested or
+    completed cancellation.
+- **Customizing the textarea:** Use `state.read(cx).textarea()` to focus the field or call
+  `set_placeholder(...)` on the underlying `TextareaState`.
+
+## When to use
+
+Use `PromptInput` anywhere the user sends prompts to an agent and needs a clean way to interrupt
+an in-flight run without losing their next draft.
