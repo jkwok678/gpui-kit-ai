@@ -47,5 +47,12 @@ if [[ "${RUN_OPT}" -eq 1 ]]; then
 fi
 
 cp "${DEMO_DIR}/demo.html" "${OUT_DIR}/demo.html"
-printf 'Built %s (raw: %s bytes, gzip: %s bytes)\n' \
-  "${WASM_OUT}" "$(wc -c < "${WASM_OUT}" | tr -d ' ')" "$(gzip -c "${WASM_OUT}" | wc -c | tr -d ' ')"
+
+# The site puts the hash in the demo's URLs. The files only work together, so a
+# browser must not mix cached ones from two builds.
+HASH="$(cd "${OUT_DIR}" && cat demo.html gpui_kit_ai_demo.js gpui_kit_ai_demo_bg.wasm | git hash-object --stdin | cut -c1-12)"
+RAW_BYTES="$(wc -c < "${WASM_OUT}" | tr -d ' ')"
+GZIP_BYTES="$(gzip -c "${WASM_OUT}" | wc -c | tr -d ' ')"
+printf '{ "hash": "%s", "rawBytes": %s, "gzipBytes": %s }\n' \
+  "${HASH}" "${RAW_BYTES}" "${GZIP_BYTES}" > "${OUT_DIR}/demo-meta.json"
+printf 'Built %s (raw: %s bytes, gzip: %s bytes)\n' "${WASM_OUT}" "${RAW_BYTES}" "${GZIP_BYTES}"

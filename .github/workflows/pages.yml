@@ -3,11 +3,13 @@ name: Pages
 on:
   workflow_call:
   workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+    inputs:
+      rebuild_tag:
+        description: Release whose docs to build again, such as v0.2.0
+        type: string
+      source_ref:
+        description: Branch or commit to build them from, instead of the release's tag
+        type: string
 
 concurrency:
   group: pages
@@ -18,8 +20,70 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      release_tag: ${{ steps.plan.outputs.release_tag }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The releases are built from their tags.
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Download the docs of past releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p archives
+          tags="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')"
+          for tag in $tags; do
+            # Not in the condition, so that a failed request stops the job.
+            assets="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+            if grep -qx "docs-site-$tag.tar.gz" <<< "$assets"; then
+              gh release download "$tag" --pattern "docs-site-$tag.tar.gz" --dir archives
+            fi
+          done
+
+      - name: Choose what to build
+        id: plan
+        env:
+          REBUILD_TAG: ${{ inputs.rebuild_tag }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: |
+          # A slow run must not replace the docs of a newer commit.
+          live="$(curl -sf https://jkwok678.github.io/gpui-kit-ai/versions.json | jq -r '.versions[] | select(.id == "master") | .sha' || true)"
+          if [[ -n "$live" ]] && git merge-base --is-ancestor HEAD "$live" 2>/dev/null; then
+            git checkout --detach "$live"
+          fi
+          echo "master_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+          # Without a choice, build the newest release that has no archive yet.
+          tag="$REBUILD_TAG"
+          if [[ -z "$tag" ]]; then
+            for candidate in $(git tag --list 'v*' --sort=-v:refname); do
+              if [[ ! -f "archives/docs-site-$candidate.tar.gz" ]] && git cat-file -e "$candidate:website/site/package.json" 2>/dev/null; then
+                tag="$candidate"
+                break
+              fi
+            done
+          fi
+          if [[ -n "$tag" ]]; then
+            git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null || { echo "There is no tag $tag" >&2; exit 1; }
+            ref="${SOURCE_REF:-$tag}"
+            git worktree add --detach ../release "$(git rev-parse --verify --quiet "origin/$ref^{commit}" || git rev-parse --verify "$ref^{commit}")"
+            echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+          bindgen() {
+            awk '$0=="name = \"wasm-bindgen\""{f=1;next} f&&$1=="version"{gsub(/"/,"",$3);print $3;exit}' "$1/website/demo/Cargo.lock"
+          }
+          echo "master_bindgen=$(bindgen .)" >> "$GITHUB_OUTPUT"
+          if [[ -n "$tag" ]]; then
+            echo "release_bindgen=$(bindgen ../release)" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
@@ -28,17 +92,6 @@ jobs:
         with:
           workspaces: website/demo
           cache-on-failure: true
-
-      - name: Read wasm-bindgen version
-        id: versions
-        run: |
-          v="$(awk '$0=="name = \"wasm-bindgen\""{f=1;next} f&&$1=="version"{gsub(/"/,"",$3);print $3;exit}' website/demo/Cargo.lock)"
-          echo "wasm_bindgen=${v}" >> "$GITHUB_OUTPUT"
-
-      - name: Install wasm-bindgen
-        uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-bindgen@${{ steps.versions.outputs.wasm_bindgen }}
 
       - name: Install binaryen (wasm-opt)
         run: |
@@ -52,26 +105,87 @@ jobs:
           cache: npm
           cache-dependency-path: website/site/package-lock.json
 
-      - name: Build WASM demo
-        run: bash website/scripts/build-wasm.sh
+      - name: Install wasm-bindgen
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.plan.outputs.master_bindgen }}
 
-      - name: Build site
-        working-directory: website/site
+      - name: Build master
+        env:
+          SITE_BASE: /gpui-kit-ai/master
+          SITE_CHANNEL: master
         run: |
+          bash website/scripts/build-wasm.sh
+          cd website/site
           npm ci
           npm run build
-          touch dist/.nojekyll
+
+      - name: Install the release's wasm-bindgen
+        if: steps.plan.outputs.release_tag && steps.plan.outputs.release_bindgen != steps.plan.outputs.master_bindgen
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.plan.outputs.release_bindgen }}
+
+      - name: Build the release
+        if: steps.plan.outputs.release_tag
+        env:
+          TAG: ${{ steps.plan.outputs.release_tag }}
+        run: |
+          release="$(realpath ../release)"
+          # The tag is on the release pull request's commit, not on its merge, so
+          # compare what the commits contain.
+          if [[ "$(git -C "$release" rev-parse 'HEAD^{tree}')" == "$(git rev-parse 'HEAD^{tree}')" ]]; then
+            cp -r website/site/public/demo "$release/website/site/public/demo"
+          else
+            bash "$release/website/scripts/build-wasm.sh"
+          fi
+          npm ci --prefix "$release/website/site"
+          node website/scripts/package-release-site.mjs --tag "$TAG" --source "$release" --out archives
+
+      - name: Assemble the site
+        run: |
+          node website/scripts/assemble-site.mjs --archives archives \
+            --master website/site/dist --master-sha "${{ steps.plan.outputs.master_sha }}" --out _site
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: website/site/dist
+          path: _site
+
+      - name: Hand over the release's docs
+        if: steps.plan.outputs.release_tag
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-site
+          path: archives/docs-site-${{ steps.plan.outputs.release_tag }}.tar.gz
+
+  # On its own, so that the build's dependencies cannot write to the repository.
+  archive:
+    name: Archive
+    needs: build
+    if: needs.build.outputs.release_tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Add the docs to the GitHub release.
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs-site
+
+      - name: Add the docs to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.release_tag }}
+        run: gh release upload "$TAG" "docs-site-$TAG.tar.gz" --clobber --repo "$GITHUB_REPOSITORY"
 
   deploy:
     name: Deploy
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

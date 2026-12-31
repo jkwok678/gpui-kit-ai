@@ -2,6 +2,7 @@
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import DemoFrame from './DemoFrame.astro';
 import { DEMOS, loadDemoSnippet, normalizeBaseUrl, type DemoId } from '../lib/demo-code';
+import { loadDemoMeta } from '../lib/site-meta.mjs';
 
 interface Props {
 	demo: DemoId;
@@ -22,6 +23,8 @@ const {
 } = Astro.props;
 
 const base = normalizeBaseUrl(import.meta.env.BASE_URL);
+const demoMeta = loadDemoMeta();
+const demoParams = new URLSearchParams({ demo, ...(demoMeta && { v: demoMeta.hash }) });
 const frameProps = {
 	demo,
 	title,
@@ -29,7 +32,8 @@ const frameProps = {
 	height,
 	lightShot: `${base}shots/${demo}-light.png`,
 	darkShot: `${base}shots/${demo}-dark.png`,
-	demoBaseSrc: `${base}demo/demo.html?demo=${encodeURIComponent(demo)}`,
+	demoBaseSrc: `${base}demo/demo.html?${demoParams}`,
+	downloadSize: demoMeta ? ` (~${(demoMeta.gzipBytes / 1e6).toFixed(1)} MB)` : '',
 	allowInternalScroll,
 };
 const snippet = showCode ? loadDemoSnippet(demo) : null;
@@ -107,7 +111,7 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 		const label = frame.querySelector<HTMLElement>('[data-status-label]');
 		if (label) {
 			if (options?.statusText) label.textContent = options.statusText;
-			else if (status === 'loading') label.textContent = 'Loading demo (~4.5 MB)…';
+			else if (status === 'loading') label.textContent = `Loading demo${frame.dataset.downloadSize}…`;
 			else if (status === 'ready') label.textContent = 'Live GPUI (WASM)';
 			else label.textContent = 'Static preview';
 		}
@@ -183,7 +187,7 @@ const snippet = showCode ? loadDemoSnippet(demo) : null;
 		state.slowTimerId = window.setTimeout(() => {
 			if (frame.dataset.state === 'loading') {
 				setFrameStatus(frame, 'loading', {
-					statusText: 'Still downloading (~4.5 MB)…',
+					statusText: `Still downloading${frame.dataset.downloadSize}…`,
 				});
 			}
 		}, SLOW_HINT_MS);

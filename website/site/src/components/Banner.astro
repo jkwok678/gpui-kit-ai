@@ -1,0 +1,15 @@
+---
+import Default from '@astrojs/starlight/components/Banner.astro';
+import { IS_MASTER, SITE_ROOT } from '../lib/site-meta.mjs';
+---
+
+{
+	/* A release only learns that it is outdated later, from version-switcher.js. */
+	IS_MASTER && (
+		<p class="version-banner" data-pagefind-ignore>
+			These docs are for code on <code>master</code> that is not released yet.{' '}
+			<a href={SITE_ROOT}>Go to the latest release</a>
+		</p>
+	)
+}
+<Default />

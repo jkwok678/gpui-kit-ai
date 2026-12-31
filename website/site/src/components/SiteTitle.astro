@@ -1,0 +1,14 @@
+---
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import { CHANNEL, VERSION_LABEL } from '../lib/site-meta.mjs';
+---
+
+<Default />
+{
+	/* version-switcher.js adds the other versions and enables it. */
+	CHANNEL !== 'dev' && (
+		<select class="version-select" aria-label="Version" disabled>
+			<option>{VERSION_LABEL}</option>
+		</select>
+	)
+}
