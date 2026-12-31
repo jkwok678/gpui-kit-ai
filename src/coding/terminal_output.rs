@@ -12,7 +12,7 @@ use gpui_kit::{
     px, rems, rgb,
 };
 
-use crate::ansi::{Color, Output, Style, StyledString, plain_text};
+use super::ansi::{Color, Output, Style, StyledString, plain_text};
 
 /// Enough to see what went wrong, and little enough to draw on every frame.
 const MAX_LINES: usize = 500;
