@@ -7,6 +7,8 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/jkwok678/gpui-kit-ai"
 keywords = ["gpui", "ui", "ai", "components", "desktop"]
 categories = ["gui"]
+# Changes to these alone should not lead to a release.
+exclude = ["/.github", "/docs", "/release-plz.toml"]
 
 [dependencies]
 gpui-kit = { version = "1.2.0", default-features = false, features = ["gpui-pre", "component"] }

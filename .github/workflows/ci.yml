@@ -45,3 +45,64 @@ jobs:
         # Lint errors should not hide test results.
         if: ${{ !cancelled() }}
         run: cargo test --locked
+
+  # Publishes the version in Cargo.toml once its release pull request is merged.
+  release:
+    name: Release
+    needs: check
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # Push the tag and create the GitHub release.
+      pull-requests: read # Tell whether this commit came from a release pull request.
+      id-token: write # Get a short-lived crates.io token.
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+        with:
+          # release-plz reads the history to find what changed.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - &libraries
+        name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            pkg-config libfontconfig-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+
+      - &rust
+        name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Publish
+        uses: release-plz/action@v0.5
+        with:
+          command: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Keeps a pull request open with the next version and its changelog.
+  release-pr:
+    name: Release pull request
+    needs: check
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: release-pr
+      cancel-in-progress: false
+    steps:
+      - *checkout
+      - *libraries
+      - *rust
+      - name: Update the pull request
+        uses: release-plz/action@v0.5
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
