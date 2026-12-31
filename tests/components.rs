@@ -624,6 +624,47 @@ fn a_picker_that_cannot_change_anything_is_disabled(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn context_usage_opens_its_details(cx: &mut TestAppContext) {
+    let window = show(cx, |_, _| {
+        div()
+            .pt(px(300.))
+            .child(
+                ContextUsage::new("context", 84_200, 200_000)
+                    .detail("Input", "80.1k")
+                    .detail("Cost", "$0.18"),
+            )
+            .child(ContextUsage::new("plain", 250_000, 200_000))
+            .child(ContextUsage::new("no-limit", 1_500, 0))
+            .into_any_element()
+    });
+    activate_accessibility(cx, window);
+    let button = "Context: 42%, 84.2k of 200k tokens";
+    let nodes = accessible(cx, window);
+    for (role, text) in [
+        ("Button", button),
+        ("Label", "Context: 125%, 250k of 200k tokens"),
+        ("Label", "Context: 1.5k tokens"),
+    ] {
+        let node = (role.to_owned(), text.to_owned());
+        assert!(nodes.contains(&node), "{node:?} is not in {nodes:?}");
+    }
+    let buttons = nodes.iter().filter(|(role, _)| role == "Button");
+    assert_eq!(buttons.count(), 1, "nothing to open without details");
+
+    let cost = ("Label".to_owned(), "Cost: $0.18".to_owned());
+    assert!(!nodes.contains(&cost));
+    click(cx, window, "context");
+    assert!(accessible(cx, window).contains(&cost));
+    cx.update_window(window, |_, window, cx| {
+        let details = window.find("tokens").bounds();
+        assert!(details.bottom() <= window.find("context").bounds().top());
+        window.press("escape", cx);
+    })
+    .unwrap();
+    assert!(!accessible(cx, window).contains(&cost));
+}
+
+#[gpui_kit::test]
 fn two_prompt_inputs_fit_in_a_narrow_window(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let window = cx.open_window(size(px(280.), px(480.)), |window, cx| {
@@ -640,6 +681,7 @@ fn two_prompt_inputs_fit_in_a_narrow_window(cx: &mut TestAppContext) {
                         PromptInput::new(input)
                             .child(picker("one"))
                             .child(picker("two"))
+                            .child(ContextUsage::new("context", 1, 2).detail("Cost", "$1"))
                     }))
                     .into_any_element()
             })

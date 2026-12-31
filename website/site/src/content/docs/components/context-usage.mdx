@@ -1,0 +1,45 @@
+---
+title: ContextUsage
+description: Show how full the model's context window is, with details such as the cost.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`ContextUsage` shows how much of the model's context window the conversation takes up. It is small
+enough to be a child of a `PromptInput`, next to a `PromptPicker`.
+
+<LiveDemo
+	demo="context-usage"
+	title="ContextUsage component demo"
+	alt="Rings at 42%, 73% and 94% in gray, the warning color and the danger color, and a token count without a limit"
+	height="220px"
+/>
+
+## API
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `ContextUsage::new` | `fn new(id: impl Into<ElementId>, used: u64, limit: u64) -> Self` | No details | Creates it from numbers of tokens. Use a limit of 0 if you do not know it. |
+| `.detail` | `fn detail(self, label: impl Into<SharedString>, value: impl Into<SharedString>) -> Self` | Empty | Adds a line to the details. |
+
+## In a prompt input
+
+```rust
+PromptInput::new(&self.prompt)
+    .child(self.model_picker(cx))
+    .child(
+        ContextUsage::new("context", self.used_tokens, self.context_window)
+            .detail("Cost", self.cost.clone()),
+    )
+```
+
+## Behavior notes
+
+- **Colors:** The ring uses `theme.muted_foreground`, `theme.warning` from 65% and `theme.danger`
+  from 85%. The percentage is always written next to it.
+- **Percentage:** It is rounded down, so 100% means that the window is full. Above the limit the ring
+  stays full, but the percentage keeps counting.
+- **Details:** They open above the button on a click or with the keyboard. They are plain text, so
+  you decide which numbers to show and in which units. Without details, it is not a button.
+- **Assistive technology:** It is named, for example, "Context: 42%, 84.2k of 200k tokens". Changes
+  are not read out.

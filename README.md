@@ -9,7 +9,7 @@ Unofficial AI interface components for [GPUI](https://gpui.rs), built on
 See the [documentation and live playground](https://jkwok678.github.io/gpui-kit-ai/)
 or the [API docs on docs.rs](https://docs.rs/gpui-kit-ai).
 
-<img src="docs/gallery.png" width="680" alt="The gallery example: reasoning, tool calls, an approval, a plan and a prompt input in the light theme">
+<img src="docs/gallery.png" width="680" alt="The gallery example: reasoning, tool calls with terminal output, a tool call group, an approval, a plan and a prompt input with context usage in the light theme">
 
 GPUI Kit already has `Message`, `Bubble`, `MessageScroller`, `Attachment` and
 streaming Markdown. This crate adds what an agent needs around them:
@@ -24,6 +24,7 @@ streaming Markdown. This crate adds what an agent needs around them:
 | `Plan` | The agent's steps and how far it has got |
 | `PromptInput` | Where the user writes, with send and stop |
 | `PromptPicker` | A menu in the prompt input for the model, effort or another setting |
+| `ContextUsage` | How full the model's context window is, with details such as the cost |
 
 The components only draw and report what the user did. They never talk to a model.
 

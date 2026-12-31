@@ -38,6 +38,7 @@ export default defineConfig({
 						{ label: 'Approval', slug: 'components/approval' },
 						{ label: 'Plan', slug: 'components/plan' },
 						{ label: 'PromptInput', slug: 'components/prompt-input' },
+						{ label: 'ContextUsage', slug: 'components/context-usage' },
 					],
 				},
 				{
