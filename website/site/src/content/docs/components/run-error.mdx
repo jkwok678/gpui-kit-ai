@@ -1,0 +1,43 @@
+---
+title: RunError
+description: Say why the agent had to stop, and let the user try again.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`RunError` says why a run failed and offers to try again. Show it where the answer would have been.
+
+<LiveDemo
+	demo="run-error"
+	title="RunError component demo"
+	alt="An overloaded model with the original error and a Try again button, a rejected API key with an extra Open settings button, and a lost connection that is being retried"
+	height="370px"
+/>
+
+## API
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `RunError::new` | `fn new(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self` | No button | Creates an error. `title` says what went wrong in words the user understands. |
+| `.detail` | `fn detail(self, detail: impl Into<SharedString>) -> Self` | `None` | Adds the original error, with a button to copy it. |
+| `.retrying` | `fn retrying(self, text: impl Into<SharedString>) -> Self` | `None` | Shows this text and a spinner instead of the retry button. |
+| `.on_retry` | `fn on_retry(self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self` | `None` | Called when the user wants to try again. |
+| `.child` / `.children` | `ParentElement` | Empty | Placed next to the retry button, such as a button that opens the settings. |
+
+## Behavior notes
+
+- **Retrying:** Set `.retrying(...)` from the moment you try again until the first output arrives,
+  then take the error out of the conversation. It works for automatic retries as well.
+- **No countdown:** Every change of the retrying text is read out, so write "Retrying, attempt 2 of
+  5" rather than counting down the seconds.
+- **Long errors:** The detail is cut off after four lines. The copy button copies all of it.
+- **Assistive technology:** The title is read out when the error appears, but only if there is a
+  retry button. Leave `on_retry` out for errors from earlier in the conversation, so that opening it
+  does not read them all out.
+
+## When to use
+
+Use `RunError` when the whole run stops, for example because the model is overloaded, the connection
+is lost, or the API key is wrong. When one step fails and the agent goes on, a
+[`ToolCall`](../tool-call/) with `Status::Failed` says enough. For messages that have nothing to do
+with a run, use GPUI Kit's `Alert`.

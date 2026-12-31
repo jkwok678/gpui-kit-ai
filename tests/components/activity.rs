@@ -174,3 +174,87 @@ fn an_answered_approval_has_no_buttons(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+#[gpui_kit::test]
+fn a_run_error_can_be_retried(cx: &mut TestAppContext) {
+    let retrying = Rc::new(Cell::new(false));
+    let shown = retrying.clone();
+    let window = show(cx, move |_, _| {
+        let error = RunError::new("error", "The model is overloaded").detail("Error 529");
+        let retry = shown.clone();
+        let error = error.on_retry(move |_, window, _| {
+            retry.set(true);
+            window.refresh();
+        });
+        if shown.get() {
+            error.retrying("Retrying…").into_any_element()
+        } else {
+            error.into_any_element()
+        }
+    });
+    activate_accessibility(cx, window);
+    let nodes = accessible(cx, window);
+    for (role, text) in [
+        ("Group", "The model is overloaded"),
+        ("Label", "Error 529"),
+        ("Button", "Try again"),
+    ] {
+        let node = (role.to_owned(), text.to_owned());
+        assert!(nodes.contains(&node), "{node:?} is not in {nodes:?}");
+    }
+    assert_eq!(announced(cx, window), ["The model is overloaded"]);
+
+    click(cx, window, "retry");
+    assert!(retrying.get());
+    assert_eq!(announced(cx, window), ["Retrying…"]);
+    cx.update_window(window, |_, window, _| {
+        assert!(window.try_find("retry").is_none(), "one retry is enough");
+    })
+    .unwrap();
+
+    retrying.set(false);
+    let failed_again = announced(cx, window);
+    assert_eq!(failed_again, ["The model is overloaded"]);
+}
+
+#[gpui_kit::test]
+fn an_old_run_error_is_quiet(cx: &mut TestAppContext) {
+    let window = show(cx, |_, _| {
+        RunError::new("error", "The connection was lost").into_any_element()
+    });
+    activate_accessibility(cx, window);
+    assert!(announced(cx, window).is_empty());
+    let nodes = accessible(cx, window);
+    assert!(!nodes.iter().any(|(role, _)| role == "Button"));
+    let title = ("Label".to_owned(), "The connection was lost".to_owned());
+    assert!(nodes.contains(&title));
+}
+
+#[gpui_kit::test]
+fn a_long_run_error_is_cut_off_but_copied_whole(cx: &mut TestAppContext) {
+    let detail = LONG.repeat(20);
+    let shown = detail.clone();
+    let window = show(cx, move |_, _| {
+        div()
+            .w(px(280.))
+            .child(
+                RunError::new("error", LONG)
+                    .detail(shown.clone())
+                    .on_retry(|_, _, _| {})
+                    .child(div().child("Open settings")),
+            )
+            .into_any_element()
+    });
+    cx.update_window(window, |_, window, _| {
+        for element in window.elements() {
+            let bounds = element.bounds();
+            assert!(bounds.right() <= px(280.), "{:?}", element.path());
+        }
+        let height = window.find("detail").bounds().size.height;
+        assert!(height < px(100.), "{height:?}");
+    })
+    .unwrap();
+    click(cx, window, "copy");
+    let copied = cx.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(copied, Some(detail));
+}

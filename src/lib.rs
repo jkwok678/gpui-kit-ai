@@ -13,6 +13,7 @@
 //! - [`ToolCallGroup`]: several tool calls under one header
 //! - [`Plan`]: the steps the agent intends to take
 //! - [`Approval`]: asks before the agent does something
+//! - [`RunError`]: why the agent had to stop, and a way to try again
 //!
 //! Coding, which is what the agent did to the user's code:
 //!
@@ -42,7 +43,8 @@ mod prompt;
 mod status;
 
 pub use activity::{
-    Approval, ApprovalKind, ApprovalOption, Plan, PlanStep, Reasoning, ToolCall, ToolCallGroup,
+    Approval, ApprovalKind, ApprovalOption, Plan, PlanStep, Reasoning, RunError, ToolCall,
+    ToolCallGroup,
 };
 pub use coding::{ChangedFile, ChangedFiles, FileChange, TerminalOutput};
 pub use prompt::{

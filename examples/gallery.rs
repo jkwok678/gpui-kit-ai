@@ -14,7 +14,8 @@ use gpui_kit::{
 use gpui_kit_ai::{
     Approval, ApprovalKind, ApprovalOption, ChangedFile, ChangedFiles, ContextUsage, FileChange,
     MessageQueue, Plan, PlanStep, PromptInput, PromptInputEvent, PromptInputState, PromptPicker,
-    PromptPickerOption, QueuedMessage, Reasoning, Status, TerminalOutput, ToolCall, ToolCallGroup,
+    PromptPickerOption, QueuedMessage, Reasoning, RunError, Status, TerminalOutput, ToolCall,
+    ToolCallGroup,
 };
 
 const TEST_OUTPUT: &str = "\
@@ -28,6 +29,7 @@ test result: \x1b[31mFAILED\x1b[0m. 1 passed; 1 failed
 struct Gallery {
     open: HashSet<&'static str>,
     approved: Option<SharedString>,
+    retrying: bool,
     /// The changed files the user has not decided about.
     changes: Vec<&'static str>,
     last_prompt: Option<SharedString>,
@@ -68,6 +70,7 @@ impl Gallery {
         Self {
             open: HashSet::from(["edit", "test"]),
             approved: None,
+            retrying: false,
             changes: vec!["src/main.rs", "src/old.rs"],
             last_prompt: None,
             prompt,
@@ -266,6 +269,17 @@ impl Render for Gallery {
                 PlanStep::new("Run the tests"),
                 PlanStep::new("Publish the crate").status(Status::Cancelled),
             ]))
+            .child(section("Run error"))
+            .child(
+                RunError::new("error", "The model is overloaded")
+                    .detail("529 overloaded_error: Overloaded")
+                    // There is no agent here, so this never ends.
+                    .when(self.retrying, |this| this.retrying("Retrying…"))
+                    .on_retry(cx.listener(|this, _, _, cx| {
+                        this.retrying = true;
+                        cx.notify();
+                    })),
+            )
             .child(section("Message queue and prompt input"))
             .child(self.message_queue(cx))
             .child(

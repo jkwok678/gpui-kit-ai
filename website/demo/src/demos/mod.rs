@@ -8,6 +8,7 @@ mod plan;
 mod playground;
 mod prompt_input;
 mod reasoning;
+mod run_error;
 mod terminal_output;
 mod tool_call;
 mod tool_call_group;
@@ -20,6 +21,7 @@ pub fn build(demo: &str, window: &mut Window, cx: &mut App) -> AnyView {
         "terminal-output" => terminal_output::build(window, cx),
         "changed-files" => changed_files::build(window, cx),
         "approval" => approval::build(window, cx),
+        "run-error" => run_error::build(window, cx),
         "plan" => plan::build(window, cx),
         "prompt-input" => prompt_input::build(window, cx),
         "message-queue" => message_queue::build(window, cx),

@@ -38,6 +38,11 @@ export const DEMOS = {
 		defaultHeight: '240px',
 		displayPath: 'website/demo/src/demos/approval.rs',
 	},
+	'run-error': {
+		file: 'run_error.rs',
+		defaultHeight: '370px',
+		displayPath: 'website/demo/src/demos/run_error.rs',
+	},
 	plan: {
 		file: 'plan.rs',
 		defaultHeight: '240px',
