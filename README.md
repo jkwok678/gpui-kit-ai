@@ -18,6 +18,7 @@ streaming Markdown. This crate adds what an agent needs around them:
 | --- | --- |
 | `Reasoning` | The model's thinking, collapsed once it is done |
 | `ToolCall` | One tool call, its status and its details |
+| `ToolCallGroup` | Several tool calls under one header that sums them up |
 | `TerminalOutput` | A command, what it printed and how it ended |
 | `Approval` | A question before the agent does something |
 | `Plan` | The agent's steps and how far it has got |

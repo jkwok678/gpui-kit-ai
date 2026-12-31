@@ -33,6 +33,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Reasoning', slug: 'components/reasoning' },
 						{ label: 'ToolCall', slug: 'components/tool-call' },
+						{ label: 'ToolCallGroup', slug: 'components/tool-call-group' },
 						{ label: 'TerminalOutput', slug: 'components/terminal-output' },
 						{ label: 'Approval', slug: 'components/approval' },
 						{ label: 'Plan', slug: 'components/plan' },

@@ -11,6 +11,7 @@ const DEMOS = [
   ['playground', 720, 760],
   ['reasoning', 720, 240],
   ['tool-call', 720, 340],
+  ['tool-call-group', 720, 320],
   ['terminal-output', 720, 340],
   ['approval', 720, 240],
   ['plan', 720, 240],

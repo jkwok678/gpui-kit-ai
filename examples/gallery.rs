@@ -14,7 +14,7 @@ use gpui_kit::{
 use gpui_kit_ai::{
     Approval, ApprovalKind, ApprovalOption, Plan, PlanStep, PromptInput, PromptInputEvent,
     PromptInputState, PromptPicker, PromptPickerOption, Reasoning, Status, TerminalOutput,
-    ToolCall,
+    ToolCall, ToolCallGroup,
 };
 
 const TEST_OUTPUT: &str = "\
@@ -146,6 +146,19 @@ impl Render for Gallery {
                     ),
             )
             .child(self.tool_call("push", "Push to origin", Status::Cancelled, cx))
+            .child(section("Tool call group"))
+            .child(
+                ToolCallGroup::new("group")
+                    .running(true)
+                    .calls([
+                        self.tool_call("search", "Search for greetings", Status::Completed, cx),
+                        self.tool_call("build", "Run cargo build", Status::Failed, cx)
+                            .child("1 error"),
+                        self.tool_call("docs", "Read the GPUI docs", Status::Running, cx),
+                    ])
+                    .open(self.open.contains("group"))
+                    .on_toggle(cx.listener(|this, open, _, cx| this.set_open("group", *open, cx))),
+            )
             .child(section("Approval"))
             .child(
                 Approval::new("approval", "Run this command?")

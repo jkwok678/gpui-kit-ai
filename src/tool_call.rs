@@ -20,8 +20,8 @@ use crate::{
 #[derive(IntoElement)]
 pub struct ToolCall {
     id: ElementId,
-    title: SharedString,
-    status: Status,
+    pub(crate) title: SharedString,
+    pub(crate) status: Status,
     open: bool,
     on_toggle: Option<ToggleHandler>,
     children: Vec<AnyElement>,
@@ -72,22 +72,32 @@ impl RenderOnce for ToolCall {
             id: self.id,
             label: format!("{}, {status}", self.title).into(),
             announcement: self.status.outcome(&self.title),
-            header: h_flex()
-                .min_w_0()
-                .gap_2()
-                .child(div().min_w_0().truncate().child(self.title))
-                .child(div().flex_shrink_0().child(self.status.icon(cx)))
-                .child(
-                    div()
-                        .flex_shrink_0()
-                        .text_xs()
-                        .text_color(cx.theme().muted_foreground)
-                        .child(status),
-                )
-                .into_any_element(),
+            header: header(self.title, self.status, status.into(), cx),
             open: self.open,
             on_toggle: self.on_toggle,
             content: self.children,
         }
     }
+}
+
+/// A title that is cut off when it does not fit, and a status that never is.
+pub(crate) fn header(
+    title: SharedString,
+    status: Status,
+    status_text: SharedString,
+    cx: &App,
+) -> AnyElement {
+    h_flex()
+        .min_w_0()
+        .gap_2()
+        .child(div().min_w_0().truncate().child(title))
+        .child(div().flex_shrink_0().child(status.icon(cx)))
+        .child(
+            div()
+                .flex_shrink_0()
+                .text_xs()
+                .text_color(cx.theme().muted_foreground)
+                .child(status_text),
+        )
+        .into_any_element()
 }

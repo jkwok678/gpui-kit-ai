@@ -9,6 +9,7 @@ Every component in `gpui-kit-ai` except `PromptInput` is a controlled `IntoEleme
 | --- | --- | --- |
 | `Reasoning` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
 | `ToolCall` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
+| `ToolCallGroup` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
 | `TerminalOutput` | Controlled `IntoElement` | None (it keeps its own scroll position) |
 | `Approval` | Controlled `IntoElement` | `.on_choose(Fn(&SharedString, &mut Window, &mut App))` |
 | `Plan` | Controlled `IntoElement` | None (read-only display) |
