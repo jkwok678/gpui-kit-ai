@@ -6,6 +6,8 @@ Unofficial AI interface components for [GPUI](https://gpui.rs), built on
 > This is an independent project. It is not affiliated with or endorsed by
 > GPUI Kit, Longbridge or Zed Industries.
 
+<img src="docs/gallery.png" width="680" alt="The gallery example: reasoning, tool calls, an approval, a plan and a prompt input in the light theme">
+
 GPUI Kit already has `Message`, `Bubble`, `MessageScroller`, `Attachment` and
 streaming Markdown. This crate adds what an agent needs around them:
 
