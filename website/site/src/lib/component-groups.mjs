@@ -43,6 +43,11 @@ export const COMPONENT_GROUPS = [
 				description:
 					'Ask before the agent acts, with prominence rules that never make Always Allow primary.',
 			},
+			{
+				name: 'RunError',
+				page: 'run-error',
+				description: 'Why the agent had to stop, with the original error and a way to try again.',
+			},
 		],
 	},
 	{

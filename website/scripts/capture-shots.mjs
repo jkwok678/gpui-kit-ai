@@ -15,6 +15,7 @@ const DEMOS = [
   ['terminal-output', 720, 340],
   ['changed-files', 720, 360],
   ['approval', 720, 240],
+  ['run-error', 720, 370],
   ['plan', 720, 240],
   ['prompt-input', 720, 260],
   ['message-queue', 720, 280],

@@ -9,7 +9,7 @@ Unofficial AI interface components for [GPUI](https://gpui.rs), built on
 See the [documentation and live playground](https://jkwok678.github.io/gpui-kit-ai/)
 or the [API docs on docs.rs](https://docs.rs/gpui-kit-ai).
 
-<img src="docs/gallery.png" width="680" alt="The gallery example: reasoning, tool calls with terminal output, a tool call group, changed files, an approval, a plan, a message queue and a prompt input with context usage in the light theme">
+<img src="docs/gallery.png" width="680" alt="The gallery example: reasoning, tool calls with terminal output, a tool call group, changed files, an approval, a plan, a run error, a message queue and a prompt input with context usage in the light theme">
 
 GPUI Kit already has `Message`, `Bubble`, `MessageScroller`, `Attachment` and
 streaming Markdown. This crate adds what an agent needs around them:
@@ -21,6 +21,7 @@ streaming Markdown. This crate adds what an agent needs around them:
 | | `ToolCallGroup` | Several tool calls under one header that sums them up |
 | | `Plan` | The agent's steps and how far it has got |
 | | `Approval` | A question before the agent does something |
+| | `RunError` | Why the agent had to stop, and a way to try again |
 | **Coding** | `TerminalOutput` | A command, what it printed and how it ended |
 | | `ChangedFiles` | The files that changed, to look through, keep or undo |
 | **Prompt** | `PromptInput` | Where the user writes, with send and stop |

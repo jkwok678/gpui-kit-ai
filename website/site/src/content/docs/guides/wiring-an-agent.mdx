@@ -106,6 +106,7 @@ enum AgentEvent {
     ToolFinished { id: &'static str, status: Status, detail: SharedString },
     PlanUpdated(Vec<PlanEntry>),
     NeedApproval { id: SharedString, command: SharedString },
+    Failed { title: SharedString, detail: SharedString },
     Done,
 }
 ```
@@ -123,7 +124,10 @@ Typical state transitions:
 - **`NeedApproval`:** Store the pending approval (along with a reply channel such as a oneshot
   sender). Inside `Approval::on_choose`, record the outcome label for `.chosen(...)` and send the
   user's decision back to the waiting task.
-- **`Done` (or error):** Clear `self.active_task` and call
+- **`Failed`:** Keep the error in your view and show a
+  [`RunError`](../../components/run-error/) after the last output, then do the same as for `Done`.
+  Clear the error when the next run starts.
+- **`Done`:** Clear `self.active_task` and call
   `prompt.update(cx, |p, cx| p.set_running(false, cx))`.
 
 ## 4. Keep rendering stateless
