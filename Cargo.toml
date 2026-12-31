@@ -4,6 +4,7 @@ description = "Unofficial AI interface components for GPUI Kit: reasoning, tool 
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/jkwok678/gpui-kit-ai"
 keywords = ["gpui", "ui", "ai", "components", "desktop"]
 categories = ["gui"]
 
