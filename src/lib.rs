@@ -21,6 +21,10 @@
 //! - [`TerminalOutput`]: a command, what it printed and how it ended
 //! - [`ChangedFiles`]: the files that changed, to keep or undo
 //!
+//! Answers, which is what belongs to the text the agent answers with:
+//!
+//! - [`Sources`]: what an answer is based on
+//!
 //! Prompt, which is where the user writes:
 //!
 //! - [`PromptInput`]: the text area, with send and stop
@@ -39,6 +43,7 @@
 // anyone's imports.
 mod activity;
 mod announcement;
+mod answers;
 mod coding;
 mod disclosure;
 mod prompt;
@@ -48,6 +53,7 @@ pub use activity::{
     Approval, ApprovalKind, ApprovalOption, Checkpoint, Plan, PlanStep, Reasoning, RunError,
     ToolCall, ToolCallGroup,
 };
+pub use answers::{Source, Sources};
 pub use coding::{ChangedFile, ChangedFiles, FileChange, TerminalOutput};
 pub use prompt::{
     ContextUsage, MessageQueue, PromptInput, PromptInputEvent, PromptInputState, PromptPicker,

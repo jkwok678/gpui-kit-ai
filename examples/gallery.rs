@@ -14,8 +14,8 @@ use gpui_kit::{
 use gpui_kit_ai::{
     Approval, ApprovalKind, ApprovalOption, ChangedFile, ChangedFiles, Checkpoint, ContextUsage,
     FileChange, MessageQueue, Plan, PlanStep, PromptInput, PromptInputEvent, PromptInputState,
-    PromptPicker, PromptPickerOption, QueuedMessage, Reasoning, RunError, Status, Suggestions,
-    TerminalOutput, ToolCall, ToolCallGroup,
+    PromptPicker, PromptPickerOption, QueuedMessage, Reasoning, RunError, Source, Sources, Status,
+    Suggestions, TerminalOutput, ToolCall, ToolCallGroup,
 };
 
 const TEST_OUTPUT: &str = "\
@@ -69,7 +69,7 @@ impl Gallery {
             cx.notify();
         });
         Self {
-            open: HashSet::from(["edit", "test"]),
+            open: HashSet::from(["edit", "test", "sources"]),
             approved: None,
             retrying: false,
             restored: false,
@@ -291,6 +291,17 @@ impl Render for Gallery {
                         this.restored = true;
                         cx.notify();
                     })),
+            )
+            .child(section("Sources"))
+            .child(
+                Sources::new("sources")
+                    .sources([
+                        Source::new("https://gpui.rs", "GPUI").detail("gpui.rs"),
+                        Source::new("https://gpui-kit.com", "GPUI Kit").detail("gpui-kit.com"),
+                    ])
+                    .open(self.open.contains("sources"))
+                    .on_toggle(cx.listener(|this, open, _, cx| this.set_open("sources", *open, cx)))
+                    .on_select(|url, _, cx| cx.open_url(url)),
             )
             .child(section("Suggestions"))
             .child(
