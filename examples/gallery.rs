@@ -1,0 +1,162 @@
+//! Every component in one window. `cargo run --example gallery`
+
+use std::{collections::HashSet, time::Duration};
+
+use gpui_kit::{
+    AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, TaskExt as _,
+    Window, WindowOptions,
+    component::{ActiveTheme as _, text::TextView, v_flex},
+    div,
+    prelude::FluentBuilder as _,
+    px,
+};
+use gpui_kit_ai::{
+    Approval, ApprovalKind, ApprovalOption, Plan, PlanStep, PromptInput, PromptInputEvent,
+    PromptInputState, Reasoning, Status, ToolCall,
+};
+
+struct Gallery {
+    open: HashSet<&'static str>,
+    approved: Option<SharedString>,
+    last_prompt: Option<SharedString>,
+    prompt: Entity<PromptInputState>,
+    _subscription: Subscription,
+}
+
+impl Gallery {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let prompt = cx.new(|cx| PromptInputState::new(window, cx));
+        let _subscription = cx.subscribe(&prompt, |this, prompt, event, cx| {
+            if let PromptInputEvent::Submit(text) = event {
+                this.last_prompt = Some(text.clone());
+            }
+            // There is no agent here, so sending only starts "working".
+            let running = matches!(event, PromptInputEvent::Submit(_));
+            prompt.update(cx, |prompt, cx| prompt.set_running(running, cx));
+            cx.notify();
+        });
+        Self {
+            open: HashSet::from(["edit"]),
+            approved: None,
+            last_prompt: None,
+            prompt,
+            _subscription,
+        }
+    }
+
+    fn set_open(&mut self, id: &'static str, open: bool, cx: &mut Context<Self>) {
+        if open {
+            self.open.insert(id);
+        } else {
+            self.open.remove(id);
+        }
+        cx.notify();
+    }
+
+    fn tool_call(
+        &self,
+        id: &'static str,
+        title: &'static str,
+        status: Status,
+        cx: &mut Context<Self>,
+    ) -> ToolCall {
+        ToolCall::new(id, title)
+            .status(status)
+            .open(self.open.contains(id))
+            .on_toggle(cx.listener(move |this, open, _, cx| this.set_open(id, *open, cx)))
+    }
+}
+
+impl Render for Gallery {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let muted = cx.theme().muted_foreground;
+        let section = |title: &'static str| div().pt_4().text_sm().text_color(muted).child(title);
+        let content = v_flex()
+            .w_full()
+            .max_w(px(680.))
+            .gap_2()
+            .child(section("Reasoning"))
+            .child(Reasoning::new("thinking").streaming(true))
+            .child(
+                Reasoning::new("thought")
+                    .duration(Duration::from_secs(4))
+                    .open(self.open.contains("thought"))
+                    .on_toggle(cx.listener(|this, open, _, cx| this.set_open("thought", *open, cx)))
+                    .child("The file is empty, so I only need to add a function."),
+            )
+            .child(section("Tool calls"))
+            .child(
+                self.tool_call("read", "Read main.rs", Status::Completed, cx)
+                    .child("fn main() {}"),
+            )
+            .child(
+                self.tool_call("edit", "Edit main.rs", Status::Running, cx)
+                    .child(TextView::markdown(
+                        "edit-diff",
+                        "```diff\n-fn main() {}\n+fn main() {\n+    println!(\"Hello!\");\n+}\n```",
+                    )),
+            )
+            .child(
+                self.tool_call("test", "Run cargo test", Status::Failed, cx)
+                    .child("1 test failed"),
+            )
+            .child(self.tool_call("push", "Push to origin", Status::Cancelled, cx))
+            .child(section("Approval"))
+            .child(
+                Approval::new("approval", "Run this command?")
+                    .child(TextView::markdown("command", "```sh\nrm -rf build/\n```"))
+                    .options([
+                        ApprovalOption::new("Allowed once", "Allow", ApprovalKind::AllowOnce),
+                        ApprovalOption::new(
+                            "Always allowed",
+                            "Always allow",
+                            ApprovalKind::AllowAlways,
+                        ),
+                        ApprovalOption::new("Rejected", "Reject", ApprovalKind::Reject),
+                    ])
+                    .when_some(self.approved.clone(), |this, answer| this.chosen(answer))
+                    .on_choose(cx.listener(|this, id: &SharedString, _, cx| {
+                        this.approved = Some(id.clone());
+                        cx.notify();
+                    })),
+            )
+            .child(section("Plan"))
+            .child(Plan::new("Add a greeting").steps([
+                PlanStep::new("Read main.rs").status(Status::Completed),
+                PlanStep::new("Print a greeting").status(Status::Running),
+                PlanStep::new("Run the tests"),
+                PlanStep::new("Publish the crate").status(Status::Cancelled),
+            ]))
+            .child(section("Prompt input"))
+            .child(PromptInput::new(&self.prompt).child("Demo model"))
+            .children(
+                self.last_prompt
+                    .as_ref()
+                    .map(|p| section("Last prompt").child(p.clone())),
+            );
+
+        div()
+            .id("gallery")
+            .size_full()
+            .overflow_y_scroll()
+            .bg(cx.theme().background)
+            .p_6()
+            .flex()
+            .flex_col()
+            .items_center()
+            .child(content)
+    }
+}
+
+fn main() {
+    gpui_kit::application()
+        .with_assets(gpui_kit::assets::Assets)
+        .run(|cx| {
+            gpui_kit::init(cx);
+            gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+                cx.new(|cx| Gallery::new(window, cx))
+            })
+            .detach_and_log_err(cx);
+        });
+}

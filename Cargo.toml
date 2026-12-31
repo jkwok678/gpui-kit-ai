@@ -1,0 +1,25 @@
+[package]
+name = "gpui-kit-ai"
+description = "Unofficial AI interface components for GPUI Kit: reasoning, tool calls, approvals, plans and a prompt input."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+keywords = ["gpui", "ui", "ai", "components", "desktop"]
+categories = ["gui"]
+
+[dependencies]
+gpui-kit = { version = "1.2.0", default-features = false, features = ["gpui-pre", "component"] }
+
+[dev-dependencies]
+gpui-kit = { version = "1.2.0", default-features = false, features = ["assets", "x11", "test-support"] }
+
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+
+# Keeps dependency builds small; this crate keeps its debug info.
+[profile.dev.package."*"]
+debug = false

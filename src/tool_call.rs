@@ -1,0 +1,89 @@
+use std::rc::Rc;
+
+use gpui_kit::{
+    AnyElement, App, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled as _,
+    Window,
+    component::{ActiveTheme as _, h_flex},
+    div,
+};
+
+use crate::{
+    Status,
+    disclosure::{Disclosure, ToggleHandler},
+};
+
+/// One tool call: what it does, how far it has got, and its details.
+///
+/// Add the arguments and results as children, for example as a `TextView`,
+/// a `Diff` or plain text. Without children there is nothing to open.
+#[derive(IntoElement)]
+pub struct ToolCall {
+    id: ElementId,
+    title: SharedString,
+    status: Status,
+    open: bool,
+    on_toggle: Option<ToggleHandler>,
+    children: Vec<AnyElement>,
+}
+
+impl ToolCall {
+    /// Creates a closed, pending tool call.
+    pub fn new(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            title: title.into(),
+            status: Status::default(),
+            open: false,
+            on_toggle: None,
+            children: Vec::new(),
+        }
+    }
+
+    /// Sets how far it has got.
+    pub fn status(mut self, status: Status) -> Self {
+        self.status = status;
+        self
+    }
+
+    /// Sets whether the details are visible.
+    pub fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    /// Runs when the user asks to open (`true`) or close it.
+    pub fn on_toggle(mut self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_toggle = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl ParentElement for ToolCall {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToolCall {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let status = self.status.label();
+        Disclosure {
+            id: self.id,
+            label: format!("{}, {status}", self.title).into(),
+            header: h_flex()
+                .gap_2()
+                .child(self.title)
+                .child(self.status.icon(cx))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(status),
+                )
+                .into_any_element(),
+            open: self.open,
+            on_toggle: self.on_toggle,
+            content: self.children,
+        }
+    }
+}

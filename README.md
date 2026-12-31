@@ -1,0 +1,35 @@
+# gpui-kit-ai
+
+Unofficial AI interface components for [GPUI](https://gpui.rs), built on
+[GPUI Kit](https://gpui-kit.com).
+
+> This is an independent project. It is not affiliated with or endorsed by
+> GPUI Kit, Longbridge or Zed Industries.
+
+GPUI Kit already has `Message`, `Bubble`, `MessageScroller`, `Attachment` and
+streaming Markdown. This crate adds what an agent needs around them:
+
+| Component | Shows |
+| --- | --- |
+| `Reasoning` | The model's thinking, collapsed once it is done |
+| `ToolCall` | One tool call, its status and its details |
+| `Approval` | A question before the agent does something |
+| `Plan` | The agent's steps and how far it has got |
+| `PromptInput` | Where the user writes, with send and stop |
+
+The components only draw and report what the user did. They never talk to a model.
+
+```sh
+cargo run --example gallery   # every component in one window
+cargo test
+```
+
+Every component follows the active GPUI Kit theme. Call `gpui_kit::init` before
+using them, and register `gpui_kit::assets::Assets` or the icons stay blank.
+
+Not published yet, and the API will change.
+
+## Licence
+
+Licensed under either the [Apache License, Version 2.0](LICENSE-APACHE) or the
+[MIT licence](LICENSE-MIT), at your option.
