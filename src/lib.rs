@@ -14,6 +14,7 @@
 //! - [`Plan`]: the steps the agent intends to take
 //! - [`PromptInput`]: where the user writes, with send and stop
 //! - [`PromptPicker`]: picks the model, effort or another setting for the prompt
+//! - [`ContextUsage`]: how full the model's context window is
 //!
 //! All but the prompt input are controlled: they draw the values you pass and
 //! report what the user did through callbacks. None of them talk to a model.
@@ -24,6 +25,7 @@
 mod announcement;
 mod ansi;
 mod approval;
+mod context_usage;
 mod disclosure;
 mod plan;
 mod prompt_input;
@@ -35,6 +37,7 @@ mod tool_call;
 mod tool_call_group;
 
 pub use approval::{Approval, ApprovalKind, ApprovalOption};
+pub use context_usage::ContextUsage;
 pub use plan::{Plan, PlanStep};
 pub use prompt_input::{PromptInput, PromptInputEvent, PromptInputState};
 pub use prompt_picker::{PromptPicker, PromptPickerOption};

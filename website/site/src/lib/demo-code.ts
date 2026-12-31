@@ -38,6 +38,11 @@ export const DEMOS = {
 		defaultHeight: '240px',
 		displayPath: 'website/demo/src/demos/plan.rs',
 	},
+	'context-usage': {
+		file: 'context_usage.rs',
+		defaultHeight: '220px',
+		displayPath: 'website/demo/src/demos/context_usage.rs',
+	},
 	'prompt-input': {
 		file: 'prompt_input.rs',
 		defaultHeight: '260px',

@@ -1,6 +1,7 @@
 use gpui_kit::{AnyView, App, Window};
 
 mod approval;
+mod context_usage;
 mod plan;
 mod playground;
 mod prompt_input;
@@ -18,6 +19,7 @@ pub fn build(demo: &str, window: &mut Window, cx: &mut App) -> AnyView {
         "approval" => approval::build(window, cx),
         "plan" => plan::build(window, cx),
         "prompt-input" => prompt_input::build(window, cx),
+        "context-usage" => context_usage::build(window, cx),
         _ => playground::build(window, cx),
     }
 }

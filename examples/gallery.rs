@@ -12,9 +12,9 @@ use gpui_kit::{
     px,
 };
 use gpui_kit_ai::{
-    Approval, ApprovalKind, ApprovalOption, Plan, PlanStep, PromptInput, PromptInputEvent,
-    PromptInputState, PromptPicker, PromptPickerOption, Reasoning, Status, TerminalOutput,
-    ToolCall, ToolCallGroup,
+    Approval, ApprovalKind, ApprovalOption, ContextUsage, Plan, PlanStep, PromptInput,
+    PromptInputEvent, PromptInputState, PromptPicker, PromptPickerOption, Reasoning, Status,
+    TerminalOutput, ToolCall, ToolCallGroup,
 };
 
 const TEST_OUTPUT: &str = "\
@@ -192,7 +192,13 @@ impl Render for Gallery {
                     // Not every model lets the user choose the effort.
                     .when(self.model == "large", |this| {
                         this.child(self.effort_picker(cx))
-                    }),
+                    })
+                    .child(
+                        ContextUsage::new("context", 84_200, 200_000)
+                            .detail("Input", "80.1k")
+                            .detail("Output", "4.1k")
+                            .detail("Cost", "$0.18"),
+                    ),
             )
             .children(
                 self.last_prompt
