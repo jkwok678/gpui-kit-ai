@@ -2809,6 +2809,7 @@ dependencies = [
 name = "gpui-kit-ai"
 version = "0.1.1"
 dependencies = [
+ "anstyle-parse",
  "gpui-kit",
  "serde_json",
 ]
