@@ -1,0 +1,25 @@
+---
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { normalizeBaseUrl } from '../lib/demo-code';
+import { COMPONENT_GROUPS } from '../lib/component-groups.mjs';
+
+const base = normalizeBaseUrl(import.meta.env.BASE_URL);
+---
+
+{
+	COMPONENT_GROUPS.map(({ name, description, components }) => (
+		<>
+			<h3 id={name.toLowerCase()}>{name}</h3>
+			<p>{description}</p>
+			<CardGrid>
+				{components.map(({ name, page, section, description }) => (
+					<LinkCard
+						title={name}
+						href={`${base}components/${page}/${section ? `#${section}` : ''}`}
+						description={description}
+					/>
+				))}
+			</CardGrid>
+		</>
+	))
+}
