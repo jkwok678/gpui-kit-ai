@@ -1,0 +1,63 @@
+---
+title: MessageQueue
+description: Show the messages that wait until the agent is done, and let the user send, edit, or remove them.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`MessageQueue` lists the messages the user wrote while the agent was busy, in the order they will be
+sent. Put it above a `PromptInput` that can queue.
+
+<LiveDemo
+	demo="message-queue"
+	title="MessageQueue component demo"
+	alt="Two queued messages with buttons to send now, edit, and remove, above a prompt input with a stop button"
+	height="280px"
+/>
+
+## API
+
+### `MessageQueue`
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `MessageQueue::new` | `fn new(id: impl Into<ElementId>) -> Self` | Empty | Creates a queue. |
+| `.message` | `fn message(self, message: QueuedMessage) -> Self` | — | Appends one message. |
+| `.messages` | `fn messages(self, messages: impl IntoIterator<Item = QueuedMessage>) -> Self` | Empty | Appends multiple messages. |
+| `.on_send_now` | `fn on_send_now(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the `id` of a message the user does not want to wait for. |
+| `.on_edit` | `fn on_edit(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the `id` of a message the user wants to change. |
+| `.on_remove` | `fn on_remove(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the `id` of a message the user no longer wants to send. |
+
+`QueuedMessage::new(id, text)` creates a message. The `id` has to be unique in the queue.
+
+## Filling the queue
+
+A `PromptInput` does not queue unless you ask it to. After `set_can_queue(true, cx)`, pressing
+`Enter` while the agent works emits `PromptInputEvent::Queue`:
+
+```rust
+prompt.update(cx, |prompt, cx| prompt.set_can_queue(true, cx));
+
+cx.subscribe(&prompt, |this, _, event, cx| match event {
+    PromptInputEvent::Submit(text) => this.start(text.clone(), cx),
+    PromptInputEvent::Queue(text) => this.push(text.clone(), cx),
+    PromptInputEvent::Stop => this.stop(cx),
+    _ => {}
+})
+```
+
+Your app keeps the messages. When the agent is done, start the next one, or call
+`set_running(false, cx)` if there is none.
+
+## Behavior notes
+
+- **Buttons:** Each one only appears when you set its handler. Leave out `on_send_now` if your agent
+  cannot be interrupted.
+- **Send now:** Whether this stops the agent or adds to what it is doing is up to you.
+- **Edit:** Take the message out of the queue and pass its text to `PromptInputState::edit`. It goes
+  in front of what the user is already writing, so nothing is lost.
+- **Stop:** Consider keeping the queue when the user stops the agent. They may want to change the
+  messages before you send them.
+- **Empty queue:** Keep the component there. It takes up no room, and assistive technology can then
+  read out the first message that is added.
+- **Long messages:** They are cut off after two lines. Assistive technology gets the whole text.

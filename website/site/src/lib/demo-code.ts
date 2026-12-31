@@ -38,6 +38,11 @@ export const DEMOS = {
 		defaultHeight: '240px',
 		displayPath: 'website/demo/src/demos/plan.rs',
 	},
+	'message-queue': {
+		file: 'message_queue.rs',
+		defaultHeight: '280px',
+		displayPath: 'website/demo/src/demos/message_queue.rs',
+	},
 	'context-usage': {
 		file: 'context_usage.rs',
 		defaultHeight: '220px',

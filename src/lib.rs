@@ -22,6 +22,7 @@
 //!
 //! - [`PromptInput`]: the text area, with send and stop
 //! - [`PromptPicker`]: picks the model, effort or another setting for the prompt
+//! - [`MessageQueue`]: messages that wait until the agent is done
 //! - [`ContextUsage`]: how full the model's context window is
 //!
 //! All but the prompt input are controlled: they draw the values you pass and
@@ -44,6 +45,7 @@ pub use activity::{
 };
 pub use coding::TerminalOutput;
 pub use prompt::{
-    ContextUsage, PromptInput, PromptInputEvent, PromptInputState, PromptPicker, PromptPickerOption,
+    ContextUsage, MessageQueue, PromptInput, PromptInputEvent, PromptInputState, PromptPicker,
+    PromptPickerOption, QueuedMessage,
 };
 pub use status::Status;

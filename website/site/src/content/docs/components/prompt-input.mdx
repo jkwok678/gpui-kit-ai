@@ -29,6 +29,9 @@ button.
 | `.textarea` | `fn textarea(&self) -> &Entity<TextareaState>` | Returns the inner GPUI Kit `TextareaState` entity (for example to focus it or change its placeholder). |
 | `.is_running` | `fn is_running(&self) -> bool` | Reports whether the agent is currently marked as working. |
 | `.set_running` | `fn set_running(&mut self, running: bool, cx: &mut Context<Self>)` | Updates running state and notifies listeners. |
+| `.can_queue` | `fn can_queue(&self) -> bool` | Reports whether the user can queue prompts while the agent works. |
+| `.set_can_queue` | `fn set_can_queue(&mut self, can_queue: bool, cx: &mut Context<Self>)` | Lets the user queue prompts while the agent works. Off by default; handle `PromptInputEvent::Queue` when you turn it on. |
+| `.edit` | `fn edit(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>)` | Puts `text` in front of the current draft and focuses the textarea, for example to change a queued message. |
 
 ### `PromptInputEvent`
 
@@ -37,6 +40,7 @@ button.
 | Variant | When emitted |
 | --- | --- |
 | `PromptInputEvent::Submit(SharedString)` | The user pressed `Enter` (without `Shift`) or clicked Send while not running and with non-whitespace text. The value is trimmed and never empty, and the textarea has already been cleared. |
+| `PromptInputEvent::Queue(SharedString)` | The same as `Submit`, but while the agent is running. Only emitted after `set_can_queue(true, cx)`. |
 | `PromptInputEvent::Stop` | The user clicked the Stop button while `is_running()` is `true`. |
 
 ### `PromptInput`
@@ -88,7 +92,9 @@ PromptInput::new(&self.prompt)
   `accessibility_label("Send")`) is disabled whenever the trimmed prompt is empty.
 - **Running / stop semantics:** When `set_running(true, cx)` is set:
   - The button switches to Stop (`IconName::Square`, `accessibility_label("Stop")`).
-  - Pressing `Enter` does **not** submit and keeps whatever draft text the user has typed.
+  - Pressing `Enter` does **not** submit and keeps whatever draft text the user has typed. After
+    `set_can_queue(true, cx)` it emits `PromptInputEvent::Queue` instead, and a Queue button appears
+    next to Stop while there is text. See [`MessageQueue`](../message-queue/).
   - Clicking Stop emits `PromptInputEvent::Stop`—it does **not** call `set_running(false, cx)`
     automatically. Call `set_running(false, cx)` in your subscriber once you have requested or
     completed cancellation.
