@@ -15,18 +15,18 @@ replaced: yank it with `cargo yank` and release a fix.
 
 ## Documentation site
 
-[`pages.yml`](../.github/workflows/pages.yml) deploys GitHub Pages with the
-latest release at `/` and unreleased `master` at `/main/`.
+[`pages.yml`](../.github/workflows/pages.yml) builds the Astro site and live
+WASM demos and deploys them to GitHub Pages:
 
-- Merges to `master` update `/main/`; release merges also update `/`.
-- To deploy docs-only fixes to `/` between releases, run the **Pages** workflow
-  manually with `refresh_stable` enabled.
+- Every crate release triggers `pages.yml` automatically after `release`
+  succeeds.
+- For docs-only fixes (or the initial launch before the next release), run the
+  **Pages** workflow manually via `workflow_dispatch`.
 
 ## One-time setup
 
 - In the repository's Actions settings, allow GitHub Actions to create pull requests.
-- In the repository's Pages settings, set the build and deployment source to
-  **GitHub Actions**.
+- In the repository's Pages settings, set the build and deployment source to **GitHub Actions**.
 - Publish the first version with `cargo publish`. crates.io only accepts trusted
   publishing for crates that already exist.
 - In the crate's settings on crates.io, add a trusted publisher for the

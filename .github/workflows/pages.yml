@@ -3,11 +3,6 @@ name: Pages
 on:
   workflow_call:
   workflow_dispatch:
-    inputs:
-      refresh_stable:
-        description: Deploy current master website to / (useful for docs-only fixes between releases)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -25,11 +20,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-        with:
-          # Needed to inspect v* tags and check out the latest release tag.
-          fetch-depth: 0
-          fetch-tags: true
-          persist-credentials: false
 
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
@@ -39,127 +29,44 @@ jobs:
           workspaces: website/demo
           cache-on-failure: true
 
+      - name: Read wasm-bindgen version
+        id: versions
+        run: |
+          v="$(awk '$0=="name = \"wasm-bindgen\""{f=1;next} f&&$1=="version"{gsub(/"/,"",$3);print $3;exit}' website/demo/Cargo.lock)"
+          echo "wasm_bindgen=${v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install wasm-bindgen
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.versions.outputs.wasm_bindgen }}
+
+      - name: Install binaryen (wasm-opt)
+        run: |
+          curl -sSfL https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz \
+            | tar -xz -C /tmp
+          echo "/tmp/binaryen-version_123/bin" >> "$GITHUB_PATH"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: website/site/package-lock.json
 
-      - name: Build master WASM demo
+      - name: Build WASM demo
         run: bash website/scripts/build-wasm.sh
 
-      - name: Build master site
-        env:
-          SITE_BASE: /gpui-kit-ai/main
-          SITE_CHANNEL: main
-          SITE_VERSION: main
+      - name: Build site
+        working-directory: website/site
         run: |
-          set -euo pipefail
-          rm -rf website/site/dist _main_site
-          (cd website/site && npm ci && npm run build)
-          cp -a website/site/dist _main_site
-
-      - name: Resolve stable release ref
-        id: stable
-        env:
-          REFRESH_STABLE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.refresh_stable == 'true' }}
-        run: |
-          set -euo pipefail
-          stable_tag=""
-          while IFS= read -r tag; do
-            [ -z "$tag" ] && continue
-            if git cat-file -e "${tag}:website/site/package.json" 2>/dev/null; then
-              stable_tag="$tag"
-              break
-            fi
-          done < <(git tag --list 'v*' --sort=-v:refname)
-
-          head_sha="$(git rev-parse HEAD)"
-          crate_version="$(awk '/^\[package\]/{p=1;next} /^\[/{p=0} p && /^version = "/{gsub(/^version = "|".*/,""); print; exit}' Cargo.toml)"
-          if [ -z "$crate_version" ]; then
-            echo "Could not read crate version from Cargo.toml" >&2
-            exit 1
-          fi
-
-          if [ "$REFRESH_STABLE" = "true" ] || [ -z "$stable_tag" ]; then
-            mode="reuse_head"
-            site_version="v${crate_version}"
-          else
-            tag_sha="$(git rev-parse "${stable_tag}^{commit}")"
-            if [ "$tag_sha" = "$head_sha" ]; then
-              mode="reuse_head"
-              site_version="$stable_tag"
-            else
-              mode="build_tag"
-              site_version="$stable_tag"
-            fi
-          fi
-
-          echo "mode=${mode}" >> "$GITHUB_OUTPUT"
-          echo "stable_tag=${stable_tag}" >> "$GITHUB_OUTPUT"
-          echo "site_version=${site_version}" >> "$GITHUB_OUTPUT"
-          echo "Resolved stable site: mode=${mode} stable_tag=${stable_tag:-<none>} site_version=${site_version}"
-
-      - name: Build stable site from HEAD
-        if: steps.stable.outputs.mode == 'reuse_head'
-        env:
-          SITE_BASE: /gpui-kit-ai
-          SITE_CHANNEL: release
-          SITE_VERSION: ${{ steps.stable.outputs.site_version }}
-        run: |
-          set -euo pipefail
-          rm -rf website/site/dist _site
-          (cd website/site && npm run build)
-          cp -a website/site/dist _site
-
-      - name: Restore cached stable site
-        id: stable-cache
-        if: steps.stable.outputs.mode == 'build_tag'
-        uses: actions/cache@v4
-        with:
-          path: _stable_site
-          key: pages-stable-${{ steps.stable.outputs.stable_tag }}
-
-      - name: Build stable site from release tag
-        if: steps.stable.outputs.mode == 'build_tag' && steps.stable-cache.outputs.cache-hit != 'true'
-        env:
-          STABLE_TAG: ${{ steps.stable.outputs.stable_tag }}
-          SITE_BASE: /gpui-kit-ai
-          SITE_CHANNEL: release
-          SITE_VERSION: ${{ steps.stable.outputs.site_version }}
-        run: |
-          set -euo pipefail
-          stable_worktree="../stable-checkout"
-          rm -rf "$stable_worktree" _stable_site
-          git worktree add --detach "$stable_worktree" "$STABLE_TAG"
-          cleanup() {
-            git worktree remove --force "$stable_worktree" 2>/dev/null || rm -rf "$stable_worktree"
-          }
-          trap cleanup EXIT
-
-          (cd "$stable_worktree" && bash website/scripts/build-wasm.sh)
-          (cd "$stable_worktree/website/site" && npm ci && npm run build)
-          cp -a "$stable_worktree/website/site/dist" _stable_site
-
-      - name: Copy cached stable site
-        if: steps.stable.outputs.mode == 'build_tag'
-        run: |
-          set -euo pipefail
-          rm -rf _site
-          cp -a _stable_site _site
-
-      - name: Assemble final site
-        run: |
-          set -euo pipefail
-          rm -rf _site/main
-          cp -a _main_site _site/main
-          touch _site/.nojekyll
+          npm ci
+          npm run build
+          touch dist/.nojekyll
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: website/site/dist
 
   deploy:
     name: Deploy

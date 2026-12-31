@@ -1,19 +1,9 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
-const siteBase = process.env.SITE_BASE || '/gpui-kit-ai';
-const siteChannel = process.env.SITE_CHANNEL === 'main' ? 'main' : 'release';
-const siteVersion = process.env.SITE_VERSION || (siteChannel === 'main' ? 'main' : 'v0.1.0');
-
 export default defineConfig({
 	site: 'https://jkwok678.github.io',
-	base: siteBase,
-	vite: {
-		define: {
-			__SITE_CHANNEL__: JSON.stringify(siteChannel),
-			__SITE_VERSION__: JSON.stringify(siteVersion),
-		},
-	},
+	base: process.env.SITE_BASE || '/gpui-kit-ai',
 	integrations: [
 		starlight({
 			title: 'gpui-kit-ai',
@@ -57,10 +47,6 @@ export default defineConfig({
 					],
 				},
 			],
-			components: {
-				Banner: './src/components/VersionBanner.astro',
-				SocialIcons: './src/components/VersionSelect.astro',
-			},
 			customCss: ['./src/styles/custom.css'],
 		}),
 	],

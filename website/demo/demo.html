@@ -19,6 +19,11 @@
         width: 100%;
         height: 100%;
       }
+
+      /* Let vertical touch-swipes scroll the embedding page on embedded previews. */
+      html.embed-scroll canvas {
+        touch-action: pan-y !important;
+      }
     </style>
   </head>
   <body data-pagefind-ignore>
@@ -37,6 +42,7 @@
       applyHostSurface(initialDark);
 
       if (!allowInternalScroll) {
+        document.documentElement.classList.add("embed-scroll");
         window.addEventListener(
           "wheel",
           (event) => event.stopImmediatePropagation(),

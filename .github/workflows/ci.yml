@@ -63,7 +63,8 @@ jobs:
 
       - name: Check WASM demo
         working-directory: website/demo
-        run: cargo check --locked --target wasm32-unknown-unknown
+        # Omit --locked so root crate version bumps from release-plz do not break the demo crate.
+        run: cargo check --target wasm32-unknown-unknown
 
       - uses: actions/setup-node@v4
         with:
@@ -73,9 +74,6 @@ jobs:
 
       - name: Build site
         working-directory: website/site
-        env:
-          SITE_BASE: /gpui-kit-ai
-          SITE_CHANNEL: release
         run: npm ci && npm run build
 
   # Publishes the version in Cargo.toml once its release pull request is merged.
@@ -85,6 +83,8 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      releases_created: ${{ steps.publish.outputs.releases_created }}
     permissions:
       contents: write # Push the tag and create the GitHub release.
       pull-requests: read # Tell whether this commit came from a release pull request.
@@ -109,6 +109,7 @@ jobs:
         run: rustup toolchain install stable --profile minimal
 
       - name: Publish
+        id: publish
         uses: release-plz/action@v0.5
         with:
           command: release
@@ -142,7 +143,7 @@ jobs:
   pages:
     name: Pages
     needs: [check, web-check, release]
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master' && needs.release.outputs.releases_created == 'true'
     permissions:
       contents: read
       pages: write

@@ -1,5 +1,6 @@
 ---
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import DemoFrame from './DemoFrame.astro';
 import { DEMOS, loadDemoSnippet, normalizeBaseUrl, type DemoId } from '../lib/demo-code';
 
 interface Props {
@@ -21,133 +22,31 @@ const {
 } = Astro.props;
 
 const base = normalizeBaseUrl(import.meta.env.BASE_URL);
-const lightShot = `${base}shots/${demo}-light.png`;
-const darkShot = `${base}shots/${demo}-dark.png`;
-const demoBaseSrc = `${base}demo/demo.html?demo=${encodeURIComponent(demo)}`;
+const frameProps = {
+	demo,
+	title,
+	alt,
+	height,
+	lightShot: `${base}shots/${demo}-light.png`,
+	darkShot: `${base}shots/${demo}-dark.png`,
+	demoBaseSrc: `${base}demo/demo.html?demo=${encodeURIComponent(demo)}`,
+	allowInternalScroll,
+};
 const snippet = showCode ? loadDemoSnippet(demo) : null;
-const frameStyle = `--live-demo-height: ${height};`;
 ---
 
 <figure class="live-demo" data-live-demo-wrapper>
 	{showCode && snippet ? (
 		<Tabs>
 			<TabItem label="Preview">
-				<div
-					class="live-demo-frame"
-					style={frameStyle}
-					data-live-demo
-					data-demo={demo}
-					data-demo-title={title}
-					data-demo-base-src={demoBaseSrc}
-					data-internal-scroll={allowInternalScroll ? 'true' : 'false'}
-					data-state="static"
-					data-needs-opt-in="false"
-				>
-					<div class="live-demo-chrome">
-						<span class="live-demo-chrome-title">{title}</span>
-						<div class="live-demo-status" aria-hidden="true">
-							<span class="live-demo-dot"></span>
-							<span data-status-label>Static preview</span>
-						</div>
-					</div>
-					<div class="live-demo-stage" data-live-demo-stage>
-						<div class="live-demo-backdrop">
-							<img
-								class="live-demo-shot live-demo-shot--light"
-								src={lightShot}
-								alt={alt}
-								loading="eager"
-								decoding="async"
-								onerror="this.dataset.missing='true'"
-							/>
-							<img
-								class="live-demo-shot live-demo-shot--dark"
-								src={darkShot}
-								alt={alt}
-								loading="eager"
-								decoding="async"
-								onerror="this.dataset.missing='true'"
-							/>
-							<span class="live-demo-placeholder">Static preview image not built yet.</span>
-						</div>
-
-						<div class="live-demo-launch-wrap">
-							<button
-								type="button"
-								class="live-demo-launch"
-								data-launch-demo
-								aria-label={`Launch live ${title} demo (~4.7 MB)`}
-							>
-								Launch live demo (~4.7 MB)
-							</button>
-						</div>
-					</div>
-				</div>
-				<p class="live-demo-error" data-demo-error role="status" aria-live="polite" hidden>
-					Interactive demo requires WebGPU or WebGL2. Showing static preview.
-				</p>
+				<DemoFrame {...frameProps} />
 			</TabItem>
 			<TabItem label="Code">
 				<Code code={snippet.code} lang="rust" title={snippet.title} />
 			</TabItem>
 		</Tabs>
 	) : (
-		<>
-			<div
-				class="live-demo-frame"
-				style={frameStyle}
-				data-live-demo
-				data-demo={demo}
-				data-demo-title={title}
-				data-demo-base-src={demoBaseSrc}
-				data-internal-scroll={allowInternalScroll ? 'true' : 'false'}
-				data-state="static"
-				data-needs-opt-in="false"
-			>
-				<div class="live-demo-chrome">
-					<span class="live-demo-chrome-title">{title}</span>
-					<div class="live-demo-status" aria-hidden="true">
-						<span class="live-demo-dot"></span>
-						<span data-status-label>Static preview</span>
-					</div>
-				</div>
-				<div class="live-demo-stage" data-live-demo-stage>
-					<div class="live-demo-backdrop">
-						<img
-							class="live-demo-shot live-demo-shot--light"
-							src={lightShot}
-							alt={alt}
-							loading="eager"
-							decoding="async"
-							onerror="this.dataset.missing='true'"
-						/>
-						<img
-							class="live-demo-shot live-demo-shot--dark"
-							src={darkShot}
-							alt={alt}
-							loading="eager"
-							decoding="async"
-							onerror="this.dataset.missing='true'"
-						/>
-						<span class="live-demo-placeholder">Static preview image not built yet.</span>
-					</div>
-
-					<div class="live-demo-launch-wrap">
-						<button
-							type="button"
-							class="live-demo-launch"
-							data-launch-demo
-							aria-label={`Launch live ${title} demo (~4.7 MB)`}
-						>
-							Launch live demo (~4.7 MB)
-						</button>
-					</div>
-				</div>
-			</div>
-			<p class="live-demo-error" data-demo-error role="status" aria-live="polite" hidden>
-				Interactive demo requires WebGPU or WebGL2. Showing static preview.
-			</p>
-		</>
+		<DemoFrame {...frameProps} />
 	)}
 	<figcaption class="sr-only">{title}: {alt}</figcaption>
 </figure>
@@ -155,10 +54,13 @@ const frameStyle = `--live-demo-height: ${height};`;
 <script>
 	interface DemoState {
 		iframe: HTMLIFrameElement | null;
+		slowTimerId: number | null;
 		timeoutId: number | null;
+		optInOrigin: boolean;
 	}
 
-	const LOAD_TIMEOUT_MS = 15_000;
+	const SLOW_HINT_MS = 8_000;
+	const LOAD_TIMEOUT_MS = 60_000;
 	const stateMap = new WeakMap<HTMLElement, DemoState>();
 	let activeFrame: HTMLElement | null = null;
 	let initialized = false;
@@ -173,51 +75,67 @@ const frameStyle = `--live-demo-height: ${height};`;
 		const navConnection = (
 			navigator as Navigator & { connection?: { saveData?: boolean } }
 		).connection;
-		const saveData = Boolean(navConnection?.saveData);
-		return isNarrow || reducedDataQuery || saveData;
-	}
-
-	function getStatusLabel(frame: HTMLElement): HTMLElement | null {
-		return frame.querySelector<HTMLElement>('[data-status-label]');
-	}
-
-	function getErrorEl(frame: HTMLElement): HTMLElement | null {
-		return frame.parentElement?.querySelector<HTMLElement>('[data-demo-error]') ?? null;
+		return isNarrow || reducedDataQuery || Boolean(navConnection?.saveData);
 	}
 
 	function getState(frame: HTMLElement): DemoState {
 		let state = stateMap.get(frame);
 		if (!state) {
-			state = { iframe: null, timeoutId: null };
+			state = { iframe: null, slowTimerId: null, timeoutId: null, optInOrigin: false };
 			stateMap.set(frame, state);
 		}
 		return state;
 	}
 
-	function clearTimer(state: DemoState) {
+	function clearTimers(state: DemoState) {
+		if (state.slowTimerId !== null) {
+			window.clearTimeout(state.slowTimerId);
+			state.slowTimerId = null;
+		}
 		if (state.timeoutId !== null) {
 			window.clearTimeout(state.timeoutId);
 			state.timeoutId = null;
 		}
 	}
 
-	function setFrameStatus(frame: HTMLElement, status: 'static' | 'loading' | 'ready' | 'error') {
+	function setFrameStatus(
+		frame: HTMLElement,
+		status: 'static' | 'loading' | 'ready' | 'error',
+		options?: { statusText?: string; errorMessage?: string }
+	) {
 		frame.dataset.state = status;
-		const label = getStatusLabel(frame);
+		const label = frame.querySelector<HTMLElement>('[data-status-label]');
 		if (label) {
-			if (status === 'loading') label.textContent = 'Loading WebGPU demo…';
+			if (options?.statusText) label.textContent = options.statusText;
+			else if (status === 'loading') label.textContent = 'Loading demo (~4.5 MB)…';
 			else if (status === 'ready') label.textContent = 'Live GPUI (WASM)';
 			else label.textContent = 'Static preview';
 		}
-		const errorEl = getErrorEl(frame);
+
+		const closeBtn = frame.querySelector<HTMLButtonElement>('[data-close-demo]');
+		if (closeBtn) {
+			const state = getState(frame);
+			closeBtn.hidden = !(state.optInOrigin && (status === 'loading' || status === 'ready'));
+		}
+
+		const errorEl = frame.parentElement?.querySelector<HTMLElement>('[data-demo-error]');
 		if (errorEl) {
-			errorEl.hidden = status !== 'error';
+			if (status === 'error' && options?.errorMessage) {
+				errorEl.textContent = options.errorMessage;
+				errorEl.hidden = false;
+			} else {
+				errorEl.hidden = true;
+			}
 		}
 	}
 
-	function teardownFrame(frame: HTMLElement, nextStatus: 'static' | 'error') {
+	function teardownFrame(
+		frame: HTMLElement,
+		nextStatus: 'static' | 'error',
+		options?: { errorMessage?: string; restoreOptIn?: boolean }
+	) {
 		const state = getState(frame);
-		clearTimer(state);
+		clearTimers(state);
 		if (state.iframe) {
 			state.iframe.remove();
 			state.iframe = null;
@@ -225,7 +143,10 @@ const frameStyle = `--live-demo-height: ${height};`;
 		if (activeFrame === frame) {
 			activeFrame = null;
 		}
-		setFrameStatus(frame, nextStatus);
+		if (options?.restoreOptIn) {
+			frame.dataset.needsOptIn = 'true';
+		}
+		setFrameStatus(frame, nextStatus, { errorMessage: options?.errorMessage });
 	}
 
 	function activateFrame(frame: HTMLElement) {
@@ -233,7 +154,8 @@ const frameStyle = `--live-demo-height: ${height};`;
 		if (state.iframe) return;
 
 		if (activeFrame && activeFrame !== frame) {
-			teardownFrame(activeFrame, 'static');
+			const prevState = getState(activeFrame);
+			teardownFrame(activeFrame, 'static', { restoreOptIn: prevState.optInOrigin });
 		}
 
 		const baseSrc = frame.dataset.demoBaseSrc;
@@ -256,9 +178,20 @@ const frameStyle = `--live-demo-height: ${height};`;
 		const stage = frame.querySelector<HTMLElement>('[data-live-demo-stage]') ?? frame;
 		stage.appendChild(iframe);
 
+		state.slowTimerId = window.setTimeout(() => {
+			if (frame.dataset.state === 'loading') {
+				setFrameStatus(frame, 'loading', {
+					statusText: 'Still downloading (~4.5 MB)…',
+				});
+			}
+		}, SLOW_HINT_MS);
+
 		state.timeoutId = window.setTimeout(() => {
 			if (frame.dataset.state !== 'ready') {
-				teardownFrame(frame, 'error');
+				teardownFrame(frame, 'error', {
+					errorMessage: 'Demo timed out while loading. Showing static preview.',
+					restoreOptIn: true,
+				});
 			}
 		}, LOAD_TIMEOUT_MS);
 	}
@@ -267,18 +200,7 @@ const frameStyle = `--live-demo-height: ${height};`;
 		if (!activeFrame) return;
 		const state = getState(activeFrame);
 		if (!state.iframe?.contentWindow) return;
-		state.iframe.contentWindow.postMessage(
-			{ type: 'gpui-theme', dark: getIsDark() },
-			'*'
-		);
-	}
-
-	function checkBrokenImages(frame: HTMLElement) {
-		frame.querySelectorAll<HTMLImageElement>('img.live-demo-shot').forEach((img) => {
-			if (img.complete && img.naturalWidth === 0) {
-				img.dataset.missing = 'true';
-			}
-		});
+		state.iframe.contentWindow.postMessage({ type: 'gpui-theme', dark: getIsDark() }, '*');
 	}
 
 	function setupGlobalListeners() {
@@ -295,23 +217,22 @@ const frameStyle = `--live-demo-height: ${height};`;
 			if (data.demo !== activeFrame.dataset.demo) return;
 
 			if (data.type === 'gpui-ready') {
-				clearTimer(state);
+				clearTimers(state);
 				setFrameStatus(activeFrame, 'ready');
 				syncThemeToActiveFrame();
 			} else if (data.type === 'gpui-error') {
-				teardownFrame(activeFrame, 'error');
+				teardownFrame(activeFrame, 'error', {
+					errorMessage:
+						'Interactive demo requires WebGPU or WebGL2. Showing static preview.',
+				});
 			}
 		});
 
-		const themeObserver = new MutationObserver((mutations) => {
-			for (const mutation of mutations) {
-				if (mutation.attributeName === 'data-theme') {
-					syncThemeToActiveFrame();
-					break;
-				}
+		new MutationObserver((mutations) => {
+			if (mutations.some((m) => m.attributeName === 'data-theme')) {
+				syncThemeToActiveFrame();
 			}
-		});
-		themeObserver.observe(document.documentElement, {
+		}).observe(document.documentElement, {
 			attributes: true,
 			attributeFilter: ['data-theme'],
 		});
@@ -342,19 +263,24 @@ const frameStyle = `--live-demo-height: ${height};`;
 			if (frame.dataset.bound === 'true') continue;
 			frame.dataset.bound = 'true';
 			frame.dataset.needsOptIn = needsOptIn ? 'true' : 'false';
-			checkBrokenImages(frame);
+			getState(frame).optInOrigin = needsOptIn;
 
-			const launchBtn = frame.querySelector<HTMLButtonElement>('[data-launch-demo]');
-			if (launchBtn) {
-				launchBtn.addEventListener('click', () => {
-					frame.dataset.needsOptIn = 'false';
-					activateFrame(frame);
-				});
-			}
+			frame.querySelectorAll<HTMLImageElement>('img.live-demo-shot').forEach((img) => {
+				if (img.complete && img.naturalWidth === 0) {
+					img.dataset.missing = 'true';
+				}
+			});
 
-			if (observer) {
-				observer.observe(frame);
-			}
+			frame.querySelector<HTMLButtonElement>('[data-launch-demo]')?.addEventListener('click', () => {
+				frame.dataset.needsOptIn = 'false';
+				activateFrame(frame);
+			});
+
+			frame.querySelector<HTMLButtonElement>('[data-close-demo]')?.addEventListener('click', () => {
+				teardownFrame(frame, 'static', { restoreOptIn: true });
+			});
+
+			observer?.observe(frame);
 		}
 	}
 
