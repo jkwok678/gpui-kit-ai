@@ -8,6 +8,7 @@
 //!
 //! - [`Reasoning`]: the model's thinking, collapsed once it is done
 //! - [`ToolCall`]: one tool call, its status and its details
+//! - [`TerminalOutput`]: a command, what it printed and how it ended
 //! - [`Approval`]: asks before the agent does something
 //! - [`Plan`]: the steps the agent intends to take
 //! - [`PromptInput`]: where the user writes, with send and stop
@@ -20,6 +21,7 @@
 //! in one window.
 
 mod announcement;
+mod ansi;
 mod approval;
 mod disclosure;
 mod plan;
@@ -27,6 +29,7 @@ mod prompt_input;
 mod prompt_picker;
 mod reasoning;
 mod status;
+mod terminal_output;
 mod tool_call;
 
 pub use approval::{Approval, ApprovalKind, ApprovalOption};
@@ -35,4 +38,5 @@ pub use prompt_input::{PromptInput, PromptInputEvent, PromptInputState};
 pub use prompt_picker::{PromptPicker, PromptPickerOption};
 pub use reasoning::Reasoning;
 pub use status::Status;
+pub use terminal_output::TerminalOutput;
 pub use tool_call::ToolCall;

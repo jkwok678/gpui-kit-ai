@@ -18,6 +18,11 @@ export const DEMOS = {
 		defaultHeight: '340px',
 		displayPath: 'website/demo/src/demos/tool_call.rs',
 	},
+	'terminal-output': {
+		file: 'terminal_output.rs',
+		defaultHeight: '340px',
+		displayPath: 'website/demo/src/demos/terminal_output.rs',
+	},
 	approval: {
 		file: 'approval.rs',
 		defaultHeight: '240px',

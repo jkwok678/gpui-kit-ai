@@ -1,0 +1,54 @@
+---
+title: TerminalOutput
+description: Display a command, its colored output, and its exit code.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`TerminalOutput` shows a command, what it printed, and how it ended. It reads ANSI escape codes, so
+colors and progress bars look as they do in a terminal. Use it inside a `ToolCall` or on its own.
+
+<LiveDemo
+	demo="terminal-output"
+	title="TerminalOutput component demo"
+	alt="The colored output of cargo test with one failed test and exit code 101, above a Run again button"
+	height="340px"
+/>
+
+## API
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `TerminalOutput::new` | `fn new(id: impl Into<ElementId>, output: impl Into<SharedString>) -> Self` | No command or exit code | Shows everything the command has printed so far. |
+| `.command` | `fn command(self, command: impl Into<SharedString>) -> Self` | `None` | Shows the command above its output. |
+| `.exit_code` | `fn exit_code(self, exit_code: i32) -> Self` | `None` | Shows how the command ended. Leave it out while the command runs. |
+
+## Streaming
+
+Pass all of the output each time, not only the new part. The component remembers what it has already
+read, so when text is added to the end it only reads the addition.
+
+The view follows new output. It stops when the user scrolls up and continues once they are back at
+the end.
+
+## Escape codes
+
+| Code | Result |
+| --- | --- |
+| The 16 standard colors | The colors of the active theme. Bright colors look like the normal ones. |
+| 256 colors and RGB | Exactly the color that was asked for |
+| Bold, dim, italic, underline, inverse | Shown |
+| Carriage return, backspace, erase line, move to column | The line overwrites itself, as progress bars do |
+| Everything else | Dropped, including links, window titles and moving to another line |
+
+Full-screen programs such as `vim` or `top` do not look right, because this is not a terminal
+emulator.
+
+## Behavior notes
+
+- **Long output:** The last 500 lines are shown, with a note saying how many came before. Lines are
+  cut off after 2,000 characters. The copy button copies all of the output, without escape codes.
+- **Exit code:** Any code other than 0 uses `theme.danger`. When a command ends without printing
+  anything, the component says "No output".
+- **Assistive technology:** The command, the output and the exit code can all be read, but new output
+  is not read out. A surrounding `ToolCall` announces how the command ended.

@@ -13,8 +13,17 @@ use gpui_kit::{
 };
 use gpui_kit_ai::{
     Approval, ApprovalKind, ApprovalOption, Plan, PlanStep, PromptInput, PromptInputEvent,
-    PromptInputState, PromptPicker, PromptPickerOption, Reasoning, Status, ToolCall,
+    PromptInputState, PromptPicker, PromptPickerOption, Reasoning, Status, TerminalOutput,
+    ToolCall,
 };
+
+const TEST_OUTPUT: &str = "\
+running 2 tests
+test parses_arguments ... \x1b[32mok\x1b[0m
+test prints_a_greeting ... \x1b[1;31mFAILED\x1b[0m
+
+test result: \x1b[31mFAILED\x1b[0m. 1 passed; 1 failed
+";
 
 struct Gallery {
     open: HashSet<&'static str>,
@@ -39,7 +48,7 @@ impl Gallery {
             cx.notify();
         });
         Self {
-            open: HashSet::from(["edit"]),
+            open: HashSet::from(["edit", "test"]),
             approved: None,
             last_prompt: None,
             prompt,
@@ -130,7 +139,11 @@ impl Render for Gallery {
             )
             .child(
                 self.tool_call("test", "Run cargo test", Status::Failed, cx)
-                    .child("1 test failed"),
+                    .child(
+                        TerminalOutput::new("test-output", TEST_OUTPUT)
+                            .command("cargo test")
+                            .exit_code(101),
+                    ),
             )
             .child(self.tool_call("push", "Push to origin", Status::Cancelled, cx))
             .child(section("Approval"))

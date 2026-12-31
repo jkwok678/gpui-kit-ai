@@ -3,17 +3,19 @@ title: State and Callbacks
 description: How controlled IntoElement components compare with entity-backed PromptInputState, and how to wire listeners and subscriptions.
 ---
 
-Four of the five components in `gpui-kit-ai` are pure, controlled `IntoElement` values:
+Every component in `gpui-kit-ai` except `PromptInput` is a controlled `IntoElement` value:
 
 | Component | Ownership model | Callback / event mechanism |
 | --- | --- | --- |
 | `Reasoning` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
 | `ToolCall` | Controlled `IntoElement` | `.on_toggle(Fn(&bool, &mut Window, &mut App))` |
+| `TerminalOutput` | Controlled `IntoElement` | None (it keeps its own scroll position) |
 | `Approval` | Controlled `IntoElement` | `.on_choose(Fn(&SharedString, &mut Window, &mut App))` |
 | `Plan` | Controlled `IntoElement` | None (read-only display) |
+| `PromptPicker` | Controlled `IntoElement` | `.on_select(Fn(&SharedString, &mut Window, &mut App))` |
 | `PromptInput` | Entity-backed (`Entity<PromptInputState>`) | `cx.subscribe` on `PromptInputEvent` |
 
-Controlled components hold no hidden UI state. Every render passes the current values you want on
+Every render of a controlled component passes the current values you want on
 screen (`open`, `status`, `chosen`, `steps`), and callbacks tell your view what the user asked to
 do.
 
