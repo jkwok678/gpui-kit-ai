@@ -22,6 +22,12 @@ streaming Markdown. This crate adds what an agent needs around them:
 The components only draw and report what the user did. They never talk to a model.
 
 ```sh
+cargo add gpui-kit-ai
+```
+
+To try it from a checkout:
+
+```sh
 cargo run --example gallery   # every component in one window
 cargo test
 ```
@@ -29,7 +35,7 @@ cargo test
 Every component follows the active GPUI Kit theme. Call `gpui_kit::init` before
 using them, and register `gpui_kit::assets::Assets` or the icons stay blank.
 
-Not published yet, and the API will change.
+The API will change between 0.x versions.
 
 ## Licence
 
