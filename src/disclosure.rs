@@ -31,6 +31,8 @@ pub(crate) struct Disclosure {
     pub announcement: SharedString,
     /// Has to shrink when there is not enough room.
     pub header: AnyElement,
+    /// Buttons at the end of the header's row.
+    pub actions: Option<AnyElement>,
     pub open: bool,
     pub on_toggle: Option<ToggleHandler>,
     pub content: Vec<AnyElement>,
@@ -43,6 +45,7 @@ impl RenderOnce for Disclosure {
             label,
             announcement,
             header,
+            actions,
             open,
             on_toggle,
             content,
@@ -96,7 +99,13 @@ impl RenderOnce for Disclosure {
             .w_full()
             .motion_id((id.clone(), "content"))
             .open(open && has_content)
-            .child(div().flex().w_full().child(header))
+            .child(
+                h_flex()
+                    .w_full()
+                    .gap_2()
+                    .child(div().flex().flex_1().min_w_0().child(header))
+                    .children(actions.map(|actions| div().flex_shrink_0().child(actions))),
+            )
             .child(Announcement {
                 id: (id, "announcement").into(),
                 text: announcement,

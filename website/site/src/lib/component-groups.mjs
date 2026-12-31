@@ -54,6 +54,11 @@ export const COMPONENT_GROUPS = [
 				page: 'terminal-output',
 				description: 'A command, its colored output, and its exit code.',
 			},
+			{
+				name: 'ChangedFiles',
+				page: 'changed-files',
+				description: 'The files that changed, with line counts, to look through, keep, or undo.',
+			},
 		],
 	},
 	{

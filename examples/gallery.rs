@@ -12,9 +12,9 @@ use gpui_kit::{
     px,
 };
 use gpui_kit_ai::{
-    Approval, ApprovalKind, ApprovalOption, ContextUsage, MessageQueue, Plan, PlanStep,
-    PromptInput, PromptInputEvent, PromptInputState, PromptPicker, PromptPickerOption,
-    QueuedMessage, Reasoning, Status, TerminalOutput, ToolCall, ToolCallGroup,
+    Approval, ApprovalKind, ApprovalOption, ChangedFile, ChangedFiles, ContextUsage, FileChange,
+    MessageQueue, Plan, PlanStep, PromptInput, PromptInputEvent, PromptInputState, PromptPicker,
+    PromptPickerOption, QueuedMessage, Reasoning, Status, TerminalOutput, ToolCall, ToolCallGroup,
 };
 
 const TEST_OUTPUT: &str = "\
@@ -28,6 +28,8 @@ test result: \x1b[31mFAILED\x1b[0m. 1 passed; 1 failed
 struct Gallery {
     open: HashSet<&'static str>,
     approved: Option<SharedString>,
+    /// The changed files the user has not decided about.
+    changes: Vec<&'static str>,
     last_prompt: Option<SharedString>,
     prompt: Entity<PromptInputState>,
     /// The ID and text of each message.
@@ -66,6 +68,7 @@ impl Gallery {
         Self {
             open: HashSet::from(["edit", "test"]),
             approved: None,
+            changes: vec!["src/main.rs", "src/old.rs"],
             last_prompt: None,
             prompt,
             queue: vec![("1".into(), "Then run the tests".into())],
@@ -81,6 +84,40 @@ impl Gallery {
         } else {
             self.open.remove(id);
         }
+        cx.notify();
+    }
+
+    fn changed_files(&self, cx: &mut Context<Self>) -> ChangedFiles {
+        let files = self.changes.iter().map(|&path| {
+            let file = ChangedFile::new(path).open(self.open.contains(path));
+            if path == "src/old.rs" {
+                file.change(FileChange::Deleted).removed(40)
+            } else {
+                file.added(3).removed(1).child("3 lines instead of 1")
+            }
+        });
+        ChangedFiles::new("changes")
+            .files(files)
+            .on_toggle(cx.listener(|this, path: &SharedString, _, cx| {
+                if let Some(&path) = this.changes.iter().find(|other| **other == path.as_ref()) {
+                    this.set_open(path, !this.open.contains(path), cx);
+                }
+            }))
+            .on_keep(cx.listener(|this, path: &SharedString, _, cx| this.decide(path, cx)))
+            .on_undo(cx.listener(|this, path: &SharedString, _, cx| this.decide(path, cx)))
+            .on_keep_all(cx.listener(|this, _, _, cx| {
+                this.changes.clear();
+                cx.notify();
+            }))
+            .on_undo_all(cx.listener(|this, _, _, cx| {
+                this.changes.clear();
+                cx.notify();
+            }))
+    }
+
+    /// There is no repository here, so keeping and undoing look the same.
+    fn decide(&mut self, path: &SharedString, cx: &mut Context<Self>) {
+        self.changes.retain(|other| *other != path.as_ref());
         cx.notify();
     }
 
@@ -201,6 +238,8 @@ impl Render for Gallery {
                     .open(self.open.contains("group"))
                     .on_toggle(cx.listener(|this, open, _, cx| this.set_open("group", *open, cx))),
             )
+            .child(section("Changed files"))
+            .child(self.changed_files(cx))
             .child(section("Approval"))
             .child(
                 Approval::new("approval", "Run this command?")

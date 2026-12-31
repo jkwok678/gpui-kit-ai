@@ -17,6 +17,7 @@
 //! Coding, which is what the agent did to the user's code:
 //!
 //! - [`TerminalOutput`]: a command, what it printed and how it ended
+//! - [`ChangedFiles`]: the files that changed, to keep or undo
 //!
 //! Prompt, which is where the user writes:
 //!
@@ -43,7 +44,7 @@ mod status;
 pub use activity::{
     Approval, ApprovalKind, ApprovalOption, Plan, PlanStep, Reasoning, ToolCall, ToolCallGroup,
 };
-pub use coding::TerminalOutput;
+pub use coding::{ChangedFile, ChangedFiles, FileChange, TerminalOutput};
 pub use prompt::{
     ContextUsage, MessageQueue, PromptInput, PromptInputEvent, PromptInputState, PromptPicker,
     PromptPickerOption, QueuedMessage,

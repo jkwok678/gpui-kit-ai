@@ -1,0 +1,75 @@
+---
+title: ChangedFiles
+description: List the files an agent changed, and let the user look through, keep, or undo them.
+---
+
+import LiveDemo from '../../../components/LiveDemo.astro';
+
+`ChangedFiles` lists the files the agent changed, with the number of lines added and removed. Users
+can open a file to see its changes, and keep or undo each file or all of them.
+
+<LiveDemo
+	demo="changed-files"
+	title="ChangedFiles component demo"
+	alt="Three changed files with line counts and buttons to undo or keep, and the first one open to show its diff"
+	height="360px"
+/>
+
+## API
+
+### `ChangedFiles`
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `ChangedFiles::new` | `fn new(id: impl Into<ElementId>) -> Self` | Empty | Creates a list. |
+| `.file` | `fn file(self, file: ChangedFile) -> Self` | — | Appends one file. |
+| `.files` | `fn files(self, files: impl IntoIterator<Item = ChangedFile>) -> Self` | Empty | Appends multiple files. |
+| `.on_toggle` | `fn on_toggle(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the path of a file to open, or to close if it is open. |
+| `.on_keep` | `fn on_keep(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the path of a file to keep. |
+| `.on_undo` | `fn on_undo(self, handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self` | `None` | Called with the path of a file to undo. |
+| `.on_keep_all` | `fn on_keep_all(self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self` | `None` | Called when the user keeps every change. |
+| `.on_undo_all` | `fn on_undo_all(self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self` | `None` | Called when the user undoes every change. |
+
+### `ChangedFile`
+
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `ChangedFile::new` | `fn new(path: impl Into<SharedString>) -> Self` | Closed, modified | Creates a file. The path has to be unique in the list. |
+| `ChangedFile::from` | `fn from(file: &DiffFile) -> Self` | Closed | Takes the path, change, and line counts from a GPUI Kit `DiffFile`. |
+| `.change` | `fn change(self, change: FileChange) -> Self` | `FileChange::Modified` | Sets what happened to it. |
+| `.added` | `fn added(self, lines: usize) -> Self` | `0` | Sets how many lines are new. |
+| `.removed` | `fn removed(self, lines: usize) -> Self` | `0` | Sets how many lines are gone. |
+| `.open` | `fn open(self, open: bool) -> Self` | `false` | Controls whether its changes are visible. |
+| `.child` / `.children` | `ParentElement` | Empty | Its changes, such as a `Diff`. |
+
+`FileChange` is `Modified`, `Added`, `Deleted`, or `Renamed`. It is marked `#[non_exhaustive]`.
+
+## From a Git diff
+
+GPUI Kit's `DiffFile::parse` reads the output of `git diff`, so you do not have to count lines. Keep
+one `DiffState` for each file in your view, and give each `Diff` a height, because it scrolls by
+itself:
+
+```rust
+let files = DiffFile::parse(&patch)?;
+let state = cx.new(|cx| DiffState::new([file.clone()], cx));
+
+ChangedFile::from(&file)
+    .open(self.open.contains(file.path()))
+    .child(div().h(px(200.)).child(Diff::new(&state).header_visible(false)))
+```
+
+## Behavior notes
+
+- **Undo:** It takes effect without a question first. Keep a copy of what you undo, or ask the user
+  in your handler.
+- **After a decision:** Take the file out of the list once the user keeps or undoes it. Without
+  files, the component takes up no room.
+- **Buttons:** Each one only appears when you set its handler. Leave them out while the agent is
+  still changing files.
+- **Only a button when it can be opened:** Without children, for example for an image, or without
+  `on_toggle`, the path is plain text.
+- **Long paths:** The start of a path that does not fit is cut off, so the file name always shows.
+- **Assistive technology:** A file is named, for example, "src/main.rs, Modified, 5 lines added, 1
+  line removed". Changes to the list are not read out, because an agent can change many files in a
+  short time.

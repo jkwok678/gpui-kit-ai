@@ -28,6 +28,11 @@ export const DEMOS = {
 		defaultHeight: '340px',
 		displayPath: 'website/demo/src/demos/terminal_output.rs',
 	},
+	'changed-files': {
+		file: 'changed_files.rs',
+		defaultHeight: '360px',
+		displayPath: 'website/demo/src/demos/changed_files.rs',
+	},
 	approval: {
 		file: 'approval.rs',
 		defaultHeight: '240px',

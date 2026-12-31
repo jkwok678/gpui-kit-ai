@@ -114,6 +114,7 @@ impl RenderOnce for Reasoning {
             label,
             announcement,
             header,
+            actions: None,
             open: self.open,
             on_toggle: self.on_toggle,
             content: self.children,
