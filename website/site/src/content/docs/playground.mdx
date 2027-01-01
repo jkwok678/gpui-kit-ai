@@ -1,18 +1,19 @@
 ---
 title: Playground
-description: Try the main gpui-kit-ai components together, live in your browser via GPUI compiled to WebAssembly.
+description: Try all the gpui-kit-ai components in one agent session, live in your browser via GPUI compiled to WebAssembly.
 ---
 
 import LiveDemo from '../../components/LiveDemo.astro';
 
-The main `gpui-kit-ai` components running live inside GPUI compiled to WebAssembly (WebGPU with
-WebGL2 fallback). The others have a live demo on their own page. Toggle the site's light/dark theme switcher in the header to test live theme
-updates inside the canvas.
+One pretend agent session that uses every `gpui-kit-ai` component, running live inside GPUI
+compiled to WebAssembly (WebGPU with WebGL2 fallback). There is no model behind it: the turn is
+scripted. Toggle the site's light/dark theme switcher in the header to test live theme updates inside
+the canvas.
 
 <LiveDemo
 	demo="playground"
 	title="gpui-kit-ai full playground"
-	alt="Full interactive gallery with Reasoning, ToolCall, Approval, Plan, and PromptInput components"
+	alt="An agent session that waits for approval to run rm -rf target/tmp, with a checkpoint, the user's prompt, reasoning, a plan, grouped tool calls, an edit, changed files, and a prompt input with model, effort and context usage"
 	height="760px"
 	showCode={true}
 	allowInternalScroll={true}
@@ -20,8 +21,14 @@ updates inside the canvas.
 
 ## Things to try
 
-- **Reasoning:** Expand and collapse the reasoning block (`"Thought for 3 seconds"`) to inspect the model's thought process.
-- **Tool calls:** Open and close `Read src/main.rs` and `Edit src/main.rs` (including the inline diff).
-- **Approval:** Pick **Allow**, **Always allow**, or **Reject** for `rm -rf target/tmp` to see the chosen outcome replace the buttons.
-- **Plan:** Watch the progress counter as steps move—only `Status::Completed` steps count toward `done`.
-- **Prompt input:** Type a prompt and press `Enter` to send (or `Shift+Enter` for a newline). Click the square stop button to return from the running state.
+The session starts while the agent waits for your approval.
+
+- **Approval:** Pick **Allow**, **Always allow**, or **Reject** for `rm -rf target/tmp`. Allowing runs `cargo test` in a terminal with colored output.
+- **Run error:** The first time the tests finish, the model is overloaded. Click **Try again** to get the answer.
+- **Sources:** Open `2 sources` under the answer and click one to open the page.
+- **Reasoning and tool calls:** Open `Thought for 3 seconds`, `3 tool calls`, and `Edit src/main.rs and add a test`.
+- **Changed files:** Open a file to see its diff, then keep or undo it, or all of them at once.
+- **Message queue:** While the agent works or waits, type a message and press `Enter`. Send it now, edit it, or remove it. What is left is sent once the turn ends.
+- **Stop and replay:** Click the square stop button to stop the agent, or **Replay turn** to watch the turn from the start.
+- **Checkpoint and suggestions:** Click **Restore** above the turn to undo it, then pick a suggestion and press `Enter`.
+- **Model, effort and context:** Choose a model or effort in the prompt input. Effort changes how long the next reasoning takes, and only Demo Large has it. Click the percentage to see the context usage and cost.
