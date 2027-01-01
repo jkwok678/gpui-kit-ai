@@ -20,6 +20,23 @@ export const CHANNEL = /** @type {any} */ (process.env.SITE_CHANNEL || 'dev');
 
 export const IS_MASTER = CHANNEL === 'master';
 
+/** Where to find the code that these docs are about. */
+export const SOURCE_URL = `${REPO_URL}/blob/${
+	CHANNEL === 'latest' || CHANNEL === 'release' ? `v${CRATE_VERSION}` : 'master'
+}/`;
+
+// docs.rs only has releases.
+export const API_DOCS_URL = `https://docs.rs/gpui-kit-ai${IS_MASTER ? '' : `/${CRATE_VERSION}`}`;
+
+export const INSTALL_COMMAND = IS_MASTER
+	? `cargo add gpui-kit-ai --git ${REPO_URL}`
+	: 'cargo add gpui-kit-ai';
+
+/** The same as `INSTALL_COMMAND`, as a line in Cargo.toml. */
+export const DEPENDENCY = IS_MASTER
+	? `gpui-kit-ai = { git = "${REPO_URL}" }`
+	: `gpui-kit-ai = "${CRATE_VERSION}"`;
+
 /** What the version picker shows before its list has loaded. */
 export const VERSION_LABEL = IS_MASTER ? 'master' : `v${CRATE_VERSION}`;
 

@@ -3,24 +3,25 @@ title: Getting Started
 description: Add gpui-kit-ai to a GPUI Kit project, initialize assets, and render your first component.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Code } from '@astrojs/starlight/components';
+import { API_DOCS_URL, DEPENDENCY, INSTALL_COMMAND } from '../../lib/site-meta.mjs';
 
 ## Add dependencies
 
 `gpui-kit-ai` targets Rust edition 2024 and builds on `gpui-kit` `1.2.0`:
 
-```sh
-cargo add gpui-kit-ai
-```
+<Code code={INSTALL_COMMAND} lang="sh" />
 
 In your `Cargo.toml`, make sure `gpui-kit` has the `component` feature enabled (and `assets` if you
 use the built-in icon bundle on desktop):
 
-```toml
-[dependencies]
+<Code
+	lang="toml"
+	title="Cargo.toml"
+	code={`[dependencies]
 gpui-kit = { version = "1.2.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
-gpui-kit-ai = "0.1.0"
-```
+${DEPENDENCY}`}
+/>
 
 ## Initialize GPUI Kit and assets
 
@@ -122,7 +123,7 @@ cargo test
 
 <Aside type="note">
 	The API will change between `0.x` versions. For the exact signature of the release you have
-	installed, check [docs.rs/gpui-kit-ai](https://docs.rs/gpui-kit-ai).
+	installed, check <a href={API_DOCS_URL}>docs.rs</a>.
 </Aside>
 
 ## Public exports

@@ -70,37 +70,8 @@
 }
 
 .gpui-unofficial-note {
-	border: 1px solid var(--gpui-border);
-	border-left: 3px solid var(--sl-color-gray-4);
-	background-color: var(--gpui-surface-subtle);
-	border-radius: 0.5rem;
-	color: var(--sl-color-gray-2);
+	color: var(--gpui-muted);
 	font-size: 0.875rem;
-	line-height: 1.55;
-	margin: 0 0 1.5rem;
-	padding: 0.75rem 1rem;
-}
-
-.gpui-unofficial-note strong {
-	color: var(--sl-color-white);
-}
-
-.gpui-install-bar {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.75rem;
-	border: 1px solid var(--gpui-border);
-	background-color: var(--gpui-surface-subtle);
-	border-radius: 0.5rem;
-	font-family: var(--sl-font-mono);
-	font-size: 0.875rem;
-	margin-top: 0.5rem;
-	padding: 0.5rem 0.85rem;
-}
-
-.gpui-install-prompt {
-	color: var(--sl-color-gray-4);
-	user-select: none;
 }
 
 /* LiveDemo component */
@@ -126,6 +97,7 @@
 }
 
 .live-demo-frame > *,
+.live-demo-chrome-actions > *,
 .live-demo-stage > * {
 	margin-top: 0 !important;
 }
@@ -156,7 +128,7 @@
 	flex-shrink: 0;
 }
 
-.live-demo-close {
+.live-demo-button {
 	appearance: none;
 	background: transparent;
 	border: 1px solid var(--gpui-border);
@@ -169,7 +141,7 @@
 	padding: 0.3rem 0.55rem;
 }
 
-.live-demo-close:hover {
+.live-demo-button:hover {
 	color: var(--sl-color-white);
 	border-color: var(--sl-color-gray-4);
 }
@@ -180,6 +152,21 @@
 	height: var(--live-demo-height, 260px);
 	background-color: var(--gpui-surface);
 	overflow: hidden;
+}
+
+.live-demo-progress {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 2px;
+	background-color: var(--sl-color-accent);
+	transform: scaleX(var(--live-demo-progress, 0));
+	transform-origin: left;
+	visibility: hidden;
+}
+
+.live-demo-frame[data-state='loading'] .live-demo-progress {
+	visibility: visible;
 }
 
 .live-demo-backdrop {
