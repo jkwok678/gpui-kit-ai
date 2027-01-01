@@ -9,10 +9,11 @@ interface Props {
 	lightShot: string;
 	darkShot: string;
 	demoBaseSrc: string;
+	downloadSize: string;
 	allowInternalScroll: boolean;
 }
 
-const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, allowInternalScroll } =
+const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, downloadSize, allowInternalScroll } =
 	Astro.props;
 ---
 
@@ -23,6 +24,7 @@ const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, allowInterna
 	data-demo={demo}
 	data-demo-title={title}
 	data-demo-base-src={demoBaseSrc}
+	data-download-size={downloadSize}
 	data-internal-scroll={allowInternalScroll ? 'true' : 'false'}
 	data-state="static"
 	data-needs-opt-in="false"
@@ -65,9 +67,9 @@ const { demo, title, alt, height, lightShot, darkShot, demoBaseSrc, allowInterna
 				type="button"
 				class="live-demo-launch"
 				data-launch-demo
-				aria-label={`Launch live ${title} demo (~4.5 MB)`}
+				aria-label={`Launch live ${title} demo${downloadSize}`}
 			>
-				Launch live demo (~4.5 MB)
+				Launch live demo{downloadSize}
 			</button>
 		</div>
 	</div>

@@ -74,7 +74,7 @@ jobs:
 
       - name: Build site
         working-directory: website/site
-        run: npm ci && npm run build
+        run: npm ci && npm run check && npm run build
 
   # Publishes the version in Cargo.toml once its release pull request is merged.
   release:
@@ -83,8 +83,6 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    outputs:
-      releases_created: ${{ steps.publish.outputs.releases_created }}
     permissions:
       contents: write # Push the tag and create the GitHub release.
       pull-requests: read # Tell whether this commit came from a release pull request.
@@ -109,7 +107,6 @@ jobs:
         run: rustup toolchain install stable --profile minimal
 
       - name: Publish
-        id: publish
         uses: release-plz/action@v0.5
         with:
           command: release
@@ -140,12 +137,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # Publishes the docs for master, and for a new release if there is one.
   pages:
     name: Pages
     needs: [check, web-check, release]
-    if: github.ref == 'refs/heads/master' && needs.release.outputs.releases_created == 'true'
+    if: github.ref == 'refs/heads/master'
     permissions:
-      contents: read
+      contents: write # Add the docs to a new GitHub release.
       pages: write
       id-token: write
     uses: ./.github/workflows/pages.yml

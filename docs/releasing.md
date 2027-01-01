@@ -16,12 +16,33 @@ replaced: yank it with `cargo yank` and release a fix.
 ## Documentation site
 
 [`pages.yml`](../.github/workflows/pages.yml) builds the Astro site and live
-WASM demos and deploys them to GitHub Pages:
+WASM demos and deploys them to GitHub Pages after every push to `master` that
+passes the checks:
 
-- Every crate release triggers `pages.yml` automatically after `release`
-  succeeds.
-- For docs-only fixes (or the initial launch before the next release), run the
-  **Pages** workflow manually via `workflow_dispatch`.
+| Path | Docs for |
+| --- | --- |
+| `/` | The latest release |
+| `/v0.2.0/` | Each release, kept for good |
+| `/master/` | The code on `master` |
+
+Changes to the site on `master` only reach `/` with the next release.
+
+The docs of a release are built once and kept as `docs-site-<tag>.tar.gz` on its
+GitHub release. If that file is missing, the next deployment builds it from the
+tag. `website/shared` is different: all versions load the version switcher from
+there, so changes to it have to keep working with the docs of old releases.
+
+### Fixing the docs of a release
+
+1. Fix them on `master`, so that the next release has the fix too.
+2. Make a branch from the release's tag, add the same fix and push it.
+3. Run the **Pages** workflow on `master` with the tag as `rebuild_tag` and the
+   branch as `source_ref`.
+
+### Trying all versions locally
+
+`package-release-site.mjs` and `assemble-site.mjs` in `website/scripts` build the
+same site as the workflow. Run them without options to see what they need.
 
 ## One-time setup
 

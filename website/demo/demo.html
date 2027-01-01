@@ -112,8 +112,10 @@
         notifyError("No WebGPU or WebGL2 graphics backend available.");
       } else {
         try {
-          const mod = await import("./gpui_kit_ai_demo.js");
-          await mod.default();
+          // Keeps the browser from mixing cached files of two builds.
+          const version = params.has("v") ? `?v=${encodeURIComponent(params.get("v"))}` : "";
+          const mod = await import(`./gpui_kit_ai_demo.js${version}`);
+          await mod.default({ module_or_path: `./gpui_kit_ai_demo_bg.wasm${version}` });
           wasmSetTheme = mod.set_theme;
           const graphicsInitError = "Failed to initialize browser graphics";
           console.error = (...args) => {
